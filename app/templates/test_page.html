@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>测试页面</title>
+    <style>
+        body { font-family: Arial; padding: 20px; max-width: 800px; margin: 0 auto; }
+        .card { border: 1px solid #ddd; padding: 15px; margin: 10px 0; border-radius: 5px; }
+        .badge { display: inline-block; padding: 3px 8px; background: #007bff; color: white; border-radius: 3px; font-size: 12px; }
+    </style>
+</head>
+<body>
+    <h1>测试页面 - 服务中心</h1>
+    <p>用户: {{ user.username }} ({{ user.role }})</p>
+    
+    <h2>报修记录 ({{ maintenance_requests|length }})</h2>
+    {% if maintenance_requests %}
+        {% for r in maintenance_requests %}
+        <div class="card">
+            <div style="display: flex; justify-content: space-between;">
+                <strong>{{ r.category or '未分类' }}</strong>
+                <span class="badge">{{ r.status }}</span>
+            </div>
+            <p>{{ r.description }}</p>
+            <small>ID: {{ r.id }} | 时间: {{ r.created_at }}</small>
+        </div>
+        {% endfor %}
+    {% else %}
+        <p>暂无报修记录</p>
+    {% endif %}
+    
+    <h2>投诉记录 ({{ complaints|length }})</h2>
+    {% if complaints %}
+        {% for c in complaints %}
+        <div class="card">
+            <div style="display: flex; justify-content: space-between;">
+                <strong>{{ c.complaint_type or '未分类' }}</strong>
+                <span class="badge">{{ c.status }}</span>
+            </div>
+            <p>{{ c.description }}</p>
+            <small>ID: {{ c.id }} | 时间: {{ c.created_at }}</small>
+        </div>
+        {% endfor %}
+    {% else %}
+        <p>暂无投诉记录</p>
+    {% endif %}
+</body>
+</html>

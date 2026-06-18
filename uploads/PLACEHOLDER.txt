@@ -1,0 +1,2 @@
+Binary files (images, models) were omitted from this copy.
+If you need specific media files, copy them manually into this directory.

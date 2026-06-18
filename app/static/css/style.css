@@ -1,0 +1,189 @@
+/* ========================================
+   乌托邦租赁 - 全局样式
+   ======================================== */
+
+html, body {
+    margin: 0;
+    padding: 0;
+    font-family: "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", sans-serif;
+    background-color: #f8f9fa;
+    color: #212529;
+}
+
+/* ===== 全局过渡 ===== */
+a { transition: color 0.2s, opacity 0.2s; }
+.btn { transition: all 0.2s ease; }
+
+/* ===== 滚动条美化 ===== */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: #f1f1f1; }
+::-webkit-scrollbar-thumb { background: #c1c1c1; border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: #a8a8a8; }
+
+/* ===== 导航栏增强 ===== */
+.navbar .nav-link {
+    font-size: 0.9rem;
+    font-weight: 500;
+    border-radius: 8px;
+    transition: background 0.2s, color 0.2s;
+}
+.navbar-dark .nav-link:hover {
+    background: rgba(255,255,255,0.1);
+}
+.navbar .dropdown-menu {
+    min-width: 200px;
+    padding: 8px;
+}
+.navbar .dropdown-item {
+    border-radius: 8px;
+    font-size: 0.88rem;
+    padding: 8px 12px;
+    transition: background 0.15s;
+}
+.navbar .dropdown-item:hover { background: #f0f4ff; }
+
+/* ===== 卡片全局 ===== */
+.card {
+    border: none;
+    border-radius: 14px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+}
+.card-img-top {
+    height: 220px;
+    object-fit: cover;
+}
+
+/* ===== 房源卡片 (搜索页等) ===== */
+.property-card {
+    border-radius: 14px;
+    transition: all 0.3s ease;
+    border: none;
+    overflow: hidden;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.07);
+}
+.property-card:hover {
+    transform: translateY(-8px);
+    box-shadow: 0 14px 28px rgba(0,0,0,0.14);
+}
+
+/* ===== 价格 ===== */
+.price-text {
+    font-size: 1.4rem;
+    font-weight: 800;
+    color: #e53935;
+}
+
+/* ===== 徽章 ===== */
+.badge { font-weight: 600; }
+
+/* ===== 表单 ===== */
+.form-control, .form-select {
+    border-radius: 10px;
+    border: 1.5px solid #dee2e6;
+    font-size: 0.9rem;
+    padding: 0.5rem 0.85rem;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+.form-control:focus, .form-select:focus {
+    border-color: #0d6efd;
+    box-shadow: 0 0 0 3px rgba(13,110,253,0.1);
+}
+.input-group .form-control {
+    border-radius: 0;
+}
+.input-group .form-control:first-child { border-radius: 10px 0 0 10px; }
+.input-group .form-control:last-child { border-radius: 0 10px 10px 0; }
+
+/* ===== 按钮 ===== */
+.btn-primary {
+    background: linear-gradient(135deg, #0d6efd, #0099cc);
+    border-color: transparent;
+}
+.btn-primary:hover {
+    background: linear-gradient(135deg, #0a58ca, #0077a8);
+    border-color: transparent;
+}
+.btn-success {
+    background: linear-gradient(135deg, #198754, #20a96e);
+    border-color: transparent;
+}
+.btn-success:hover {
+    background: linear-gradient(135deg, #146c43, #198754);
+    border-color: transparent;
+}
+.rounded-pill { border-radius: 50rem !important; }
+
+/* ===== 警告/通知框 ===== */
+.alert {
+    border: none;
+    border-radius: 12px;
+    font-size: 0.9rem;
+}
+
+/* ===== 房源详情图片轮播 ===== */
+.listing-thumbnail {
+    opacity: 0.75;
+    transition: opacity 0.2s, border-color 0.2s;
+}
+.listing-thumbnail:hover { opacity: 1; }
+
+/* ===== 分页 ===== */
+.pagination .page-link {
+    border-radius: 8px;
+    margin: 0 2px;
+    color: #0d6efd;
+    border: 1.5px solid #dee2e6;
+}
+.pagination .page-link:hover { background: #e7f0ff; }
+.pagination .page-item.active .page-link {
+    background: #0d6efd;
+    border-color: #0d6efd;
+}
+
+/* ===== 页面标题区域 ===== */
+.page-header {
+    background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+    border-radius: 16px;
+    padding: 32px;
+    margin-bottom: 28px;
+}
+
+/* ===== 工作台统计卡片 ===== */
+.stat-card {
+    border-radius: 14px;
+    padding: 24px 20px;
+    text-align: center;
+    border: none;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.06);
+    transition: transform 0.2s;
+}
+.stat-card:hover { transform: translateY(-3px); }
+.stat-card .stat-value { font-size: 2rem; font-weight: 800; }
+
+/* ===== 表格 ===== */
+.table {
+    font-size: 0.88rem;
+    border-radius: 10px;
+    overflow: hidden;
+}
+.table thead th {
+    background: #f8f9fa;
+    font-weight: 700;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: #6c757d;
+    border-bottom: 2px solid #dee2e6;
+}
+.table-hover tbody tr:hover { background: #f0f5ff; }
+
+/* ===== 加载动画 ===== */
+.spinner-border { width: 2.5rem; height: 2.5rem; }
+
+/* ===== 响应式调整 ===== */
+@media (max-width: 768px) {
+    .hero-title { font-size: 2rem !important; }
+    .hero-subtitle { font-size: 1rem !important; }
+    .stat-number { font-size: 1.5rem !important; }
+    .auth-form-panel { padding: 30px 20px !important; }
+}

@@ -1,0 +1,22 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(venvScriptspython.exe -c ' *)",
+      "PowerShell(cd \"C:\\\\Users\\\\pengc\\\\Desktop\\\\mu\"; $env:PYTHONIOENCODING=\"utf-8\"; .\\\\venv\\\\Scripts\\\\python.exe seed_data.py 2>&1 | Out-String)",
+      "PowerShell(cd \"C:\\\\Users\\\\pengc\\\\Desktop\\\\mu\"; $env:PYTHONIOENCODING=\"utf-8\"; .\\\\venv\\\\Scripts\\\\python.exe check_imgs.py)",
+      "PowerShell(cd \"C:\\\\Users\\\\pengc\\\\Desktop\\\\mu\"; $env:PYTHONIOENCODING=\"utf-8\"; .\\\\venv\\\\Scripts\\\\python.exe fix_images.py)",
+      "PowerShell(cd \"C:\\\\Users\\\\pengc\\\\Desktop\\\\mu\"; $env:PYTHONIOENCODING=\"utf-8\"; .\\\\venv\\\\Scripts\\\\python.exe verify.py 2>&1 | Select-String -NotMatch \"LegacyAPI|DeprecationWarning|Background|since:|schedules|deprecated\")",
+      "Bash(venv\\\\Scripts\\\\python.exe *)",
+      "PowerShell(Set-Location \"C:\\\\Users\\\\pengc\\\\Desktop\\\\mu\"; Start-Process -FilePath \".\\\\venv\\\\Scripts\\\\python.exe\" -ArgumentList \"run.py\" -WindowStyle Hidden -PassThru | Select-Object Id; Start-Sleep -Seconds 3; try { $r = Invoke-WebRequest -Uri \"http://localhost:5000/\" -TimeoutSec 5 -UseBasicParsing; \"HTTP $\\($r.StatusCode\\) - Content-Length: $\\($r.Content.Length\\)\" } catch { \"Error: $_\" })",
+      "PowerShell(Stop-Process *)",
+      "Bash(python -c ' *)",
+      "PowerShell(python -c \"import playwright; print\\('playwright ok'\\)\" 2>&1; python -c \"import selenium; print\\('selenium ok'\\)\" 2>&1; python -c \"import pyppeteer; print\\('pyppeteer ok'\\)\" 2>&1)",
+      "PowerShell(try { $r = Invoke-WebRequest -Uri \"http://127.0.0.1:5000\" -TimeoutSec 5 -UseBasicParsing; \"Site OK: $\\($r.StatusCode\\)\" } catch { \"Site error: $_\" })",
+      "PowerShell(pip install *)",
+      "PowerShell(python -m playwright install chromium 2>&1 | Select-Object -Last 5)",
+      "PowerShell(python -c \"from playwright.sync_api import sync_playwright; print\\('playwright ready'\\)\")",
+      "Bash(python *)",
+      "PowerShell($f = \"C:\\\\Users\\\\pengc\\\\Desktop\\\\mu\\\\乌托邦智能房屋租赁平台_完善版.pptx\"; if \\(Test-Path $f\\) { $size = \\(Get-Item $f\\).Length; \"File exists: $\\([math]::Round\\($size/1MB,1\\)\\) MB\" } else { \"File NOT found\" })"
+    ]
+  }
+}

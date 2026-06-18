@@ -1,0 +1,222 @@
+{% extends "base.html" %}
+
+{% block title %}个人中心 - 乌托邦租赁{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row">
+        <!-- 用户信息卡片 -->
+        <div class="col-md-8">
+            <div class="card border-0 shadow-sm rounded-4 mb-4">
+                <div class="card-body p-4">
+                    <h3 class="fw-bold mb-4">👤 个人信息</h3>
+                    
+                    <div class="row mb-3">
+                        <div class="col-6">
+                            <p class="text-muted mb-1">用户名</p>
+                            <p class="fw-bold">{{ user.username }}</p>
+                        </div>
+                        <div class="col-6">
+                            <p class="text-muted mb-1">用户ID</p>
+                            <p class="fw-bold">{{ user.public_id }}</p>
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-6">
+                            <p class="text-muted mb-1">角色</p>
+                            <p class="fw-bold">
+                                {% if user.role == 'tenant' %}
+                                    租客
+                                {% elif user.role == 'landlord' %}
+                                    房东
+                                {% else %}
+                                    管理员
+                                {% endif %}
+                            </p>
+                        </div>
+                    </div>
+                    
+                    <div class="row mb-3">
+                        <div class="col-6">
+                            <p class="text-muted mb-1">真实姓名</p>
+                            <p class="fw-bold">{{ user.real_name or '未填写' }}</p>
+                        </div>
+                        <div class="col-6">
+                            <p class="text-muted mb-1">性别</p>
+                            <p class="fw-bold">{{ user.gender or '未填写' }}</p>
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-6">
+                            <p class="text-muted mb-1">手机号</p>
+                            <p class="fw-bold">{{ user.phone or '未填写' }}</p>
+                        </div>
+                        <div class="col-6">
+                            <p class="text-muted mb-1">身份证号</p>
+                            <p class="fw-bold">{{ user.id_card or '未填写' }}</p>
+                        </div>
+                    </div>
+                    
+                    <div class="row mb-4">
+                        <div class="col-6">
+                            <p class="text-muted mb-1">邮箱</p>
+                            <p class="fw-bold">{{ user.email or '未填写' }}</p>
+                        </div>
+                        <div class="col-6">
+                            <p class="text-muted mb-1">账户状态</p>
+                            <p class="fw-bold"><span class="badge bg-success">{{ '正常' if user.is_active else '禁用' }}</span></p>
+                        </div>
+                    </div>
+                    
+                    <button class="btn btn-primary rounded-pill me-2" onclick="editProfile()">编辑信息</button>
+                    <button class="btn btn-warning rounded-pill" onclick="changePassword()">修改密码</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 快捷操作 -->
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm rounded-4 mb-4">
+                <div class="card-body text-center">
+                    <h5 class="fw-bold mb-3">快捷操作</h5>
+                    {% if user.role == 'landlord' %}
+                    <a href="/api/listings/create" class="btn btn-primary w-100 rounded-pill mb-2">发布房源</a>
+                    <a href="/appointments" class="btn btn-outline-primary w-100 rounded-pill mb-2">看房预约</a>
+                    <a href="/contracts" class="btn btn-outline-primary w-100 rounded-pill mb-2">合同管理</a>
+                    <a href="/payments" class="btn btn-outline-primary w-100 rounded-pill mb-2">租金账单</a>
+                    <a href="/api/services/page" class="btn btn-outline-primary w-100 rounded-pill">报修跟进</a>
+                    {% elif user.role == 'tenant' %}
+                    <a href="/" class="btn btn-primary w-100 rounded-pill mb-2">浏览房源</a>
+                    <a href="/appointments" class="btn btn-outline-primary w-100 rounded-pill mb-2">我的预约</a>
+                    <a href="/contracts" class="btn btn-outline-primary w-100 rounded-pill mb-2">我的合同</a>
+                    <a href="/payments" class="btn btn-outline-primary w-100 rounded-pill mb-2">租金账单</a>
+                    <a href="/api/services/page" class="btn btn-outline-primary w-100 rounded-pill">服务中心(报修/投诉)</a>
+                    {% elif user.role == 'admin' %}
+                    <a href="/admin" class="btn btn-danger w-100 rounded-pill mb-2">进入后台管理</a>
+                    <a href="/payments" class="btn btn-outline-primary w-100 rounded-pill">租金账单</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 编辑信息 Modal -->
+<div class="modal fade" id="editProfileModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content rounded-4">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title fw-bold">编辑个人信息</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="editProfileForm">
+                    <div class="mb-3">
+                        <label class="form-label text-muted">真实姓名</label>
+                        <input type="text" class="form-control" id="realName" value="{{ user.real_name or '' }}">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label text-muted">性别</label>
+                        <select class="form-select" id="gender">
+                            <option value="">请选择性别</option>
+                            <option value="男" {{ 'selected' if user.gender == '男' else '' }}>男</option>
+                            <option value="女" {{ 'selected' if user.gender == '女' else '' }}>女</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label text-muted">手机号</label>
+                        <input type="text" class="form-control" id="phone" value="{{ user.phone or '' }}">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label text-muted">身份证号</label>
+                        <input type="text" class="form-control" id="idCard" value="{{ user.id_card or '' }}">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label text-muted">邮箱</label>
+                        <input type="email" class="form-control" id="email" value="{{ user.email or '' }}">
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100 rounded-pill">保存更改</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 修改密码 Modal -->
+<div class="modal fade" id="changePasswordModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content rounded-4">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title fw-bold">修改密码</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="changePasswordForm">
+                    <div class="mb-3">
+                        <label class="form-label text-muted">原密码</label>
+                        <input type="password" class="form-control" id="oldPassword" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label text-muted">新密码 (不少于6位)</label>
+                        <input type="password" class="form-control" id="newPassword" required minlength="6">
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100 rounded-pill">修改密码</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function editProfile() {
+    new bootstrap.Modal(document.getElementById('editProfileModal')).show();
+}
+
+function changePassword() {
+    new bootstrap.Modal(document.getElementById('changePasswordModal')).show();
+}
+
+document.getElementById('editProfileForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    fetch('/api/auth/profile', {
+        method: 'PUT',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+            real_name: document.getElementById('realName').value,
+            gender: document.getElementById('gender').value,
+            phone: document.getElementById('phone').value,
+            id_card: document.getElementById('idCard').value,
+            email: document.getElementById('email').value
+        })
+    }).then(res => res.json()).then(data => {
+        if(data.message) {
+            alert(data.message);
+            location.reload();
+        } else {
+            alert(data.error);
+        }
+    });
+});
+
+document.getElementById('changePasswordForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    fetch('/api/auth/change-password', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+            old_password: document.getElementById('oldPassword').value,
+            new_password: document.getElementById('newPassword').value
+        })
+    }).then(res => res.json()).then(data => {
+        if(data.message) {
+            alert(data.message);
+            location.reload();
+        } else {
+            alert(data.error);
+        }
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,274 @@
+{% extends "base.html" %}
+
+{% block title %}合同管理 - 乌托邦租赁{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <h2 class="fw-bold mb-4">📜 合同管理</h2>
+    
+    <div class="card border-0 shadow-sm rounded-4 mb-5">
+        <div class="card-body p-4">
+            <div class="d-flex justify-content-between mb-3">
+                <h5 class="fw-bold">我的合同列表</h5>
+                {% if current_user.role == 'landlord' %}
+                <button class="btn btn-primary btn-sm rounded-pill" data-bs-toggle="modal" data-bs-target="#createContractModal">新建合同</button>
+                {% endif %}
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead class="table-light">
+                        <tr>
+                            <th>合同编号</th>
+                            <th>房源编号</th>
+                            <th>对方姓名</th>
+                            <th>租期</th>
+                            <th>月租金</th>
+                            <th>状态</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="contractsTable">
+                        <tr><td colspan="7" class="text-center text-muted">加载中...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 新建合同 Modal -->
+<div class="modal fade" id="createContractModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content rounded-4">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title fw-bold">新建租赁合同</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="createContractForm">
+                    <div class="mb-3">
+                        <label class="form-label text-muted" for="cListingId">选择房源</label>
+                        <select class="form-select" id="cListingId" required>
+                            <option value="">请选择你名下的房源</option>
+                            {% for listing in my_listings %}
+                            <option value="{{ listing.id }}">#{{ listing.public_id }} · {{ listing.title }} · {{ listing.district }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label text-muted" for="cTenantId">选择租客</label>
+                        <select class="form-select" id="cTenantId" required>
+                            <option value="">请选择租客</option>
+                            {% for tenant in tenants %}
+                            <option value="{{ tenant.id }}">#{{ tenant.public_id }} · {{ tenant.real_name or tenant.username }} · {{ tenant.username }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label text-muted" for="cStartDate">开始日期</label>
+                        <input type="date" class="form-control" id="cStartDate" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label text-muted" for="cEndDate">结束日期</label>
+                        <input type="date" class="form-control" id="cEndDate" required>
+                    </div>
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-primary rounded-pill">预览合同</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 合同预览 Modal -->
+<div class="modal fade" id="previewContractModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content rounded-4">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title fw-bold">📋 合同预览</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body" id="previewContractContent">
+                <!-- 预览内容将通过JS动态渲染 -->
+            </div>
+            <div class="modal-footer border-0">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" id="confirmCreateBtn">确认生成合同</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let pendingContractData = null;
+let previewModal = null;
+
+document.addEventListener('DOMContentLoaded', function() {
+    loadContracts();
+    previewModal = new bootstrap.Modal(document.getElementById('previewContractModal'));
+});
+
+function getStatusText(status) {
+    const statusMap = {
+        'pending_tenant': '等待租客确认',
+        'active': '生效中',
+        'terminated': '已终止',
+        'expired': '已过期',
+        'termination_pending': '终止待审批'
+    };
+    return statusMap[status] || status;
+}
+
+function getStatusBadgeClass(status) {
+    const classMap = {
+        'pending_tenant': 'bg-warning text-dark',
+        'active': 'bg-success text-white',
+        'terminated': 'bg-secondary text-white',
+        'expired': 'bg-secondary text-white',
+        'termination_pending': 'bg-info text-dark'
+    };
+    return classMap[status] || 'bg-secondary text-white';
+}
+
+function loadContracts() {
+    const isLandlord = `{{ current_user.role }}` === 'landlord';
+
+    fetch('/api/contracts')
+        .then(response => response.json())
+        .then(data => {
+            const table = document.getElementById('contractsTable');
+            if (data.contracts && data.contracts.length > 0) {
+                table.innerHTML = data.contracts.map(contract => {
+                    const otherPartyName = isLandlord ? contract.tenant_name : contract.landlord_name;
+                    
+                    let statusText = getStatusText(contract.status);
+                    if (contract.status === 'termination_pending') {
+                        statusText = `<span class="badge ${getStatusBadgeClass(contract.status)}">${statusText}</span><br><small class="text-muted">${contract.termination_reason?.substring(0, 20)}...</small>`;
+                    } else {
+                        statusText = `<span class="badge ${getStatusBadgeClass(contract.status)}">${statusText}</span>`;
+                    }
+                    
+                    return `
+                        <tr>
+                            <td class="fw-bold">${contract.public_id}</td>
+                            <td>${contract.listing_public_id || contract.listing_id}</td>
+                            <td>${otherPartyName || '--'}</td>
+                            <td>${contract.start_date}<br><small class="text-muted">至 ${contract.end_date}</small></td>
+                            <td class="text-danger fw-bold">¥${contract.rent_amount.toFixed(2)}</td>
+                            <td>${statusText}</td>
+                            <td>
+                                <a href="/contracts/${contract.id}" class="btn btn-sm btn-outline-primary me-2">查看</a>
+                                <a href="/payments?contract_id=${contract.id}" class="btn btn-sm btn-outline-success">账单</a>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            } else {
+                table.innerHTML = '<tr><td colspan="7" class="text-center text-muted">暂无合同</td></tr>';
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            document.getElementById('contractsTable').innerHTML = '<tr><td colspan="7" class="text-center text-danger">加载失败</td></tr>';
+        });
+}
+
+document.getElementById('createContractForm')?.addEventListener('submit', function(e) {
+    e.preventDefault();
+    const data = {
+        listing_id: document.getElementById('cListingId').value,
+        tenant_id: document.getElementById('cTenantId').value,
+        start_date: document.getElementById('cStartDate').value,
+        end_date: document.getElementById('cEndDate').value
+    };
+    
+    fetch('/api/contracts/preview', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+    }).then(res => res.json()).then(resData => {
+        if (resData.error) {
+            alert(resData.error);
+            return;
+        }
+        pendingContractData = data;
+        renderPreview(resData.preview);
+        previewModal.show();
+    }).catch(err => {
+        console.error(err);
+        alert('预览失败');
+    });
+});
+
+function renderPreview(preview) {
+    const contentDiv = document.getElementById('previewContractContent');
+    contentDiv.innerHTML = `
+        <div class="alert alert-info">
+            <strong>⚠️ 此为预览版本</strong>，确认后将发送通知给租客，等待租客确认并签署。
+            <br><br>
+            <strong>🔒 隐私保护</strong>：双方都签署后才能查看完整身份信息。
+        </div>
+        <div class="text-center mb-4">
+            <h4 class="fw-bold">房屋租赁合同（预览）</h4>
+        </div>
+        
+        <div class="mb-4">
+            <h5 class="fw-bold mb-2">甲方（出租人）</h5>
+            <div class="row">
+                <div class="col-md-4 mb-2"><strong>平台用户ID：</strong>${preview.landlord.public_id}</div>
+                <div class="col-md-4 mb-2"><strong>姓名：</strong>${preview.landlord.real_name}</div>
+                <div class="col-md-4 mb-2"><strong>身份证号：</strong>${preview.landlord.id_card}</div>
+                <div class="col-md-4 mb-2"><strong>联系电话：</strong>${preview.landlord.phone}</div>
+            </div>
+        </div>
+        
+        <div class="mb-4">
+            <h5 class="fw-bold mb-2">乙方（承租人）</h5>
+            <div class="row">
+                <div class="col-md-4 mb-2"><strong>平台用户ID：</strong>${preview.tenant.public_id}</div>
+                <div class="col-md-4 mb-2"><strong>姓名：</strong>${preview.tenant.real_name}</div>
+                <div class="col-md-4 mb-2"><strong>身份证号：</strong>${preview.tenant.id_card}</div>
+                <div class="col-md-4 mb-2"><strong>联系电话：</strong>${preview.tenant.phone}</div>
+            </div>
+        </div>
+        
+        <div class="mb-4">
+            <h5 class="fw-bold mb-2">租赁房屋</h5>
+            <p>房源编号：${preview.listing.public_id}</p>
+            <p>地址：${preview.listing.address}</p>
+        </div>
+        
+        <div class="mb-4">
+            <h5 class="fw-bold mb-2">租赁条款</h5>
+            <p>租期：${preview.start_date} 至 ${preview.end_date}</p>
+            <p>月租金：¥${preview.rent_amount.toFixed(2)}</p>
+            <p>押金：¥${preview.deposit_amount.toFixed(2)}</p>
+        </div>
+    `;
+}
+
+document.getElementById('confirmCreateBtn')?.addEventListener('click', function() {
+    if (!pendingContractData) return;
+    
+    fetch('/api/contracts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(pendingContractData)
+    }).then(res => res.json()).then(resData => {
+        if (resData.message) {
+            alert(resData.message);
+            previewModal.hide();
+            bootstrap.Modal.getInstance(document.getElementById('createContractModal')).hide();
+            loadContracts();
+            globalThis.location.href = `/contracts/${resData.contract.id}`;
+        } else {
+            alert(resData.error);
+        }
+    }).catch(err => {
+        console.error(err);
+        alert('创建失败');
+    });
+});
+</script>
+{% endblock %}

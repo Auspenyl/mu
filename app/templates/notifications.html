@@ -1,0 +1,622 @@
+{% extends "base.html" %}
+
+{% block title %}通知中心 - 云租房{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">通知中心</h5>
+                    <div>
+                        <button class="btn btn-sm btn-light me-2" id="showNotificationsBtn" onclick="showNotificationsView()">通知</button>
+                        <button class="btn btn-sm btn-light" id="showConversationsBtn" onclick="showConversationsView()">会话</button>
+                    </div>
+                </div>
+                
+                <div class="card-body">
+                    <!-- 通知视图 -->
+                    <div id="notificationsView">
+                        <!-- 筛选选项 -->
+                        <div class="mb-3 d-flex justify-content-between align-items-center">
+                            <div class="btn-group" role="group">
+                                <input type="radio" class="btn-check" name="filter" id="allNotifications" value="all" checked>
+                                <label class="btn btn-outline-primary" for="allNotifications">全部通知</label>
+                                
+                                <input type="radio" class="btn-check" name="filter" id="unreadNotifications" value="unread">
+                                <label class="btn btn-outline-primary" for="unreadNotifications">未读通知 <span id="unreadBadge" class="badge bg-danger ms-1"></span></label>
+                            </div>
+                            <div>
+                                <button class="btn btn-sm btn-outline-primary me-2" id="markAllAsRead" onclick="markAllAsRead()">标记全部已读</button>
+                                <button class="btn btn-sm btn-outline-danger" id="deleteAll" onclick="deleteAllNotifications()">清空全部</button>
+                            </div>
+                        </div>
+
+                        <!-- 通知列表 -->
+                        <div id="notificationsList" class="notification-list">
+                            <div class="text-center py-5">
+                                <p class="text-muted">加载中...</p>
+                            </div>
+                        </div>
+
+                        <!-- 分页 -->
+                        <nav id="pagination" aria-label="通知分页" class="mt-4"></nav>
+                    </div>
+
+                    <!-- 会话视图（默认隐藏） -->
+                    <div id="conversationsView" style="display:none;">
+                        <div class="row">
+                            <div class="col-md-4" style="max-height:60vh; overflow:auto;" id="conversationsList">
+                                <div class="text-center py-4 text-muted">加载中...</div>
+                            </div>
+                            <div class="col-md-8">
+                                <div id="conversationHeader" class="mb-2"></div>
+                                <div id="conversationMessages" style="min-height: 200px; max-height:60vh; overflow:auto; background:#f8f9fa; padding:10px; border-radius:6px;">
+                                    <div class="text-center py-4 text-muted">请选择会话查看消息</div>
+                                </div>
+                                <div class="mt-3" id="conversationCompose" style="display:none;">
+                                    <textarea id="conversationMessage" class="form-control" rows="3" placeholder="输入消息..."></textarea>
+                                    <div class="d-grid mt-2"><button id="conversationSendBtn" class="btn btn-primary">发送</button></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.socket.io/4.5.0/socket.io.min.js"></script>
+<style>
+.notification-item {
+    border-left: 4px solid #007bff;
+    padding: 15px;
+    margin-bottom: 10px;
+    background-color: #f8f9fa;
+    border-radius: 4px;
+    transition: all 0.3s ease;
+}
+
+.notification-item:hover {
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+
+.notification-item.unread {
+    background-color: #e7f3ff;
+    border-left-color: #0066cc;
+}
+
+.notification-item.appointment_request {
+    border-left-color: #28a745;
+}
+
+.notification-item.appointment_confirmed {
+    border-left-color: #20c997;
+}
+
+.notification-item.appointment_cancelled {
+    border-left-color: #dc3545;
+}
+
+.notification-item.review_posted {
+    border-left-color: #ffc107;
+}
+
+.notification-item.comment_reply {
+    border-left-color: #17a2b8;
+}
+
+.notification-item.contract_created {
+    border-left-color: #6f42c1;
+}
+
+.notification-item.payment_due {
+    border-left-color: #fd7e14;
+}
+
+.notification-item.consultation {
+    border-left-color: #6610f2;
+}
+
+.notification-item.consultation_reply {
+    border-left-color: #6f42c1;
+}
+
+.notification-item.system_notice {
+    border-left-color: #6c757d;
+}
+
+.notification-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: start;
+    margin-bottom: 8px;
+}
+
+.notification-title {
+    font-weight: 600;
+    color: #333;
+    flex: 1;
+}
+
+.notification-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    background-color: #007bff;
+    color: white;
+    border-radius: 12px;
+    font-size: 0.75rem;
+    margin-left: 8px;
+    text-transform: uppercase;
+}
+
+.notification-message {
+    color: #666;
+    margin-bottom: 8px;
+    line-height: 1.5;
+}
+
+.notification-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.85rem;
+    color: #999;
+}
+
+.notification-actions {
+    display: flex;
+    gap: 10px;
+}
+
+.notification-actions button {
+    padding: 4px 10px;
+    font-size: 0.85rem;
+    border: none;
+    border-radius: 3px;
+    cursor: pointer;
+    background-color: transparent;
+    color: #007bff;
+}
+
+.notification-actions button:hover {
+    color: #0056b3;
+    text-decoration: underline;
+}
+
+.empty-state {
+    text-align: center;
+    padding: 40px 20px;
+    color: #999;
+}
+
+.empty-state-icon {
+    font-size: 3rem;
+    margin-bottom: 15px;
+    opacity: 0.5;
+}
+
+.conversation-item {
+    transition: all 0.3s ease;
+}
+
+.conversation-item:hover {
+    background-color: #f8f9fa;
+}
+
+.conversation-item.has-unread {
+    background-color: #e7f3ff;
+    border-left: 4px solid #007bff;
+}
+</style>
+
+<script>
+let currentPage = 1;
+let currentFilter = 'all';
+const CURRENT_USER_ROLE = '{{ current_user.role if current_user.is_authenticated else "" }}';
+const CURRENT_USER_ID = {{ current_user.id if current_user.is_authenticated else 'null' }};
+
+// Socket 连接
+let _socket = null;
+let _currentConversationIdForSocket = null;
+
+function connectSocket() {
+    if (typeof io === 'undefined') return;
+    if (_socket) return;
+    
+    _socket = io();
+    _socket.on('new_message', function(payload) {
+        try {
+            // 如果当前在会话视图并且有活跃会话，并且消息属于该会话，则刷新消息
+            if (activeConversation && payload.conversation_id && payload.conversation_id === _currentConversationIdForSocket) {
+                loadConversationMessages(activeConversation.listing_id, activeConversation.other_user_id);
+            }
+            // 更新未读数量
+            updateUnreadCount();
+        } catch(e) {
+            console.error('Socket 处理错误:', e);
+        }
+    });
+    _socket.on('notification', function(payload) {
+        try {
+            updateUnreadCount();
+            if (currentFilter !== 'unread') {
+                loadNotifications(1);
+            } else {
+                loadNotifications(1);
+            }
+        } catch(e) {
+            console.error('Notification 处理错误:', e);
+        }
+    });
+}
+
+function joinConversationRoom(convId) {
+    if (_socket && convId) {
+        _currentConversationIdForSocket = convId;
+        _socket.emit('join', { room: `conversation_${convId}` });
+    }
+}
+
+// 获取通知类型的中文标签
+function getNotificationTypeLabel(type) {
+    const labels = {
+        'consultation': '在线咨询',
+        'consultation_reply': '咨询回复',
+        'appointment_request': '预约请求',
+        'appointment_confirmed': '预约已确认',
+        'appointment_cancelled': '预约已取消',
+        'review_posted': '新的评价',
+        'comment_reply': '评论回复',
+        'contract_created': '合同已创建',
+        'payment_due': '租金提醒',
+        'system_notice': '系统通知'
+    };
+    return labels[type] || type;
+}
+
+// 加载通知列表
+function loadNotifications(page = 1) {
+    const unreadOnly = currentFilter === 'unread';
+    let url = `/api/notifications/list?page=${page}&per_page=10`;
+    if (unreadOnly) {
+        url += '&unread_only=true';
+    }
+
+    fetch(url)
+        .then(response => response.json())
+        .then(data => {
+            if (data.code === 0) {
+                renderNotifications(data.data.notifications);
+                renderPagination(data.data.page, data.data.pages);
+                updateUnreadCount();
+            }
+        })
+        .catch(error => console.error('Error:', error));
+}
+
+// 渲染通知列表
+function renderNotifications(notifications) {
+    const container = document.getElementById('notificationsList');
+    
+    if (notifications.length === 0) {
+        container.innerHTML = `
+            <div class="empty-state">
+                <div class="empty-state-icon">📭</div>
+                <p>${currentFilter === 'unread' ? '没有未读通知' : '没有通知'}</p>
+            </div>
+        `;
+        return;
+    }
+
+    container.innerHTML = notifications.map(n => {
+        // 如果是咨询通知，显示发件人信息（若有）
+        const senderInfo = n.sender ? `<div class="text-muted small mb-2">来自：${n.sender.username}</div>` : '';
+        const actions = [];
+        if (!n.is_read) actions.push(`<button onclick="markAsRead(${n.id})">标记已读</button>`);
+        actions.push(`<button onclick="deleteNotification(${n.id})">删除</button>`);
+        // 房东可直接回复咨询
+        if (n.notification_type === 'consultation' && CURRENT_USER_ROLE === 'landlord' && n.sender && n.related_id) {
+            actions.push(`<button onclick="openReplyToConversation(${n.id}, ${n.sender.id}, '${n.sender.username}', ${n.related_id})">回复</button>`);
+        }
+
+        return `
+        <div class="notification-item ${n.is_read ? '' : 'unread'} ${n.notification_type}" data-notification-id="${n.id}">
+            <div class="notification-header">
+                <span class="notification-title">${n.title}</span>
+                <span class="notification-badge">${getNotificationTypeLabel(n.notification_type)}</span>
+            </div>
+            ${senderInfo}
+            <div class="notification-message">${n.message}</div>
+            <div class="notification-footer">
+                <span>${formatDateTime(n.created_at)}</span>
+                <div class="notification-actions">
+                    ${actions.join('')}
+                </div>
+            </div>
+        </div>`;
+    }).join('');
+}
+
+// 渲染分页
+function renderPagination(currentPageNum, totalPages) {
+    const container = document.getElementById('pagination');
+    if (totalPages <= 1) {
+        container.innerHTML = '';
+        return;
+    }
+
+    let html = '<ul class="pagination justify-content-center">';
+    
+    // 上一页
+    if (currentPageNum > 1) {
+        html += `<li class="page-item"><a class="page-link" href="#" onclick="loadNotifications(${currentPageNum - 1}); return false;">上一页</a></li>`;
+    } else {
+        html += '<li class="page-item disabled"><span class="page-link">上一页</span></li>';
+    }
+
+    // 页码
+    for (let i = 1; i <= totalPages; i++) {
+        if (i === currentPageNum) {
+            html += `<li class="page-item active"><span class="page-link">${i}</span></li>`;
+        } else {
+            html += `<li class="page-item"><a class="page-link" href="#" onclick="loadNotifications(${i}); return false;">${i}</a></li>`;
+        }
+    }
+
+    // 下一页
+    if (currentPageNum < totalPages) {
+        html += `<li class="page-item"><a class="page-link" href="#" onclick="loadNotifications(${currentPageNum + 1}); return false;">下一页</a></li>`;
+    } else {
+        html += '<li class="page-item disabled"><span class="page-link">下一页</span></li>';
+    }
+
+    html += '</ul>';
+    container.innerHTML = html;
+}
+
+// 更新未读数
+function updateUnreadCount() {
+    fetch('/api/notifications/unread-count')
+        .then(response => response.json())
+        .then(data => {
+            if (data.code === 0) {
+                const badge = document.getElementById('unreadBadge');
+                const count = data.data.unread_count;
+                if (count > 0) {
+                    badge.textContent = count;
+                    badge.style.display = 'inline-block';
+                } else {
+                    badge.style.display = 'none';
+                }
+            }
+        });
+}
+
+// 标记为已读
+function markAsRead(notificationId) {
+    fetch(`/api/notifications/${notificationId}/read`, { method: 'POST' })
+        .then(response => response.json())
+        .then(data => {
+            if (data.code === 0) {
+                loadNotifications(currentPage);
+            }
+        });
+}
+
+// 标记全部为已读
+function markAllAsRead() {
+    if (confirm('确定要标记所有通知为已读吗？')) {
+        fetch('/api/notifications/read-all', { method: 'POST' })
+            .then(response => response.json())
+            .then(data => {
+                if (data.code === 0) {
+                    loadNotifications(currentPage);
+                }
+            });
+    }
+}
+
+// 删除通知
+function deleteNotification(notificationId) {
+    if (confirm('确定要删除此通知吗？')) {
+        fetch(`/api/notifications/${notificationId}`, { method: 'DELETE' })
+            .then(response => response.json())
+            .then(data => {
+                if (data.code === 0) {
+                    loadNotifications(currentPage);
+                }
+            });
+    }
+}
+
+// 删除所有通知
+function deleteAllNotifications() {
+    if (confirm('确定要删除所有通知吗？')) {
+        fetch('/api/notifications/delete-all', { method: 'DELETE' })
+            .then(response => response.json())
+            .then(data => {
+                if (data.code === 0) {
+                    loadNotifications(1);
+                }
+            });
+    }
+}
+
+// 初始化
+document.addEventListener('DOMContentLoaded', function() {
+    // 连接 Socket
+    connectSocket();
+    
+    // 监听筛选选项
+    document.querySelectorAll('input[name="filter"]').forEach(radio => {
+        radio.addEventListener('change', function() {
+            currentFilter = this.value;
+            currentPage = 1;
+            loadNotifications(1);
+        });
+    });
+
+    // 初始加载
+    loadNotifications(1);
+    
+    // 每30秒自动刷新一次
+    setInterval(updateUnreadCount, 30000);
+});
+
+function formatDateTime(dateStr) {
+    if (!dateStr) return '';
+    let d;
+    if (typeof dateStr === 'string') {
+        if (dateStr.includes('T')) {
+            d = new Date(dateStr);
+        } else {
+            // 兼容 'YYYY-MM-DD HH:MM:SS' 格式，作为本地时间处理
+            const parts = dateStr.split(' ');
+            const dateParts = parts[0].split('-');
+            const timeParts = parts[1] ? parts[1].split(':') : [0, 0, 0];
+            d = new Date(
+                parseInt(dateParts[0]), parseInt(dateParts[1]) - 1, parseInt(dateParts[2]),
+                parseInt(timeParts[0]), parseInt(timeParts[1]), parseInt(timeParts[2])
+            );
+        }
+    } else {
+        d = new Date(dateStr);
+    }
+    
+    // 确保返回本地时区的正确时间（针对中国用户自动显示北京时间）
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    const hours = String(d.getHours()).padStart(2, '0');
+    const minutes = String(d.getMinutes()).padStart(2, '0');
+    
+    return `${year}-${month}-${day} ${hours}:${minutes}`;
+}
+
+// 会话相关功能
+let activeConversation = null; // {listing_id, other_user_id}
+
+function showConversationsView() {
+    document.getElementById('notificationsView').style.display = 'none';
+    document.getElementById('conversationsView').style.display = 'block';
+    // 只有当没有活动会话时才重新加载会话列表
+    if (!activeConversation) {
+        loadConversations();
+    }
+}
+
+function showNotificationsView() {
+    document.getElementById('conversationsView').style.display = 'none';
+    document.getElementById('notificationsView').style.display = 'block';
+    loadNotifications(1);
+}
+
+function loadConversations() {
+    const listEl = document.getElementById('conversationsList');
+    listEl.innerHTML = '<div class="text-center py-4 text-muted">加载中...</div>';
+    fetch('/api/notifications/conversations')
+        .then(res => res.json())
+        .then(data => {
+            if (data.code === 0) renderConversations(data.data.conversations);
+        });
+}
+
+function renderConversations(convs) {
+    const listEl = document.getElementById('conversationsList');
+    if (!convs || convs.length === 0) {
+        listEl.innerHTML = '<div class="text-center py-4 text-muted">暂无会话</div>';
+        return;
+    }
+    listEl.innerHTML = convs.map(c => `
+        <div class="p-3 border-bottom conversation-item ${c.unread_count>0?'has-unread':''}" style="cursor:pointer;" data-listing="${c.listing_id}" data-other="${c.other_user.id}">
+            <div class="fw-bold">${c.listing_title} ${c.unread_count>0?`<span class="badge bg-danger ms-2">${c.unread_count}</span>`:''}</div>
+            <div class="text-muted small">${c.other_user.username} · ${c.last_at?formatDateTime(c.last_at):''}</div>
+            <div class="text-truncate small text-muted">${c.last_message}</div>
+        </div>
+    `).join('');
+
+    document.querySelectorAll('.conversation-item').forEach(el => {
+        el.addEventListener('click', function() {
+            const listingId = Number(this.dataset.listing);
+            const otherId = Number(this.dataset.other);
+            activeConversation = { listing_id: listingId, other_user_id: otherId };
+            loadConversationMessages(listingId, otherId);
+        });
+    });
+}
+
+function loadConversationMessages(listingId, otherUserId) {
+    connectSocket(); // 确保连接 Socket
+    const header = document.getElementById('conversationHeader');
+    header.innerHTML = `<div class="fw-bold">房源 #${listingId} 会话 · 对方：${otherUserId}</div>`;
+    const msgEl = document.getElementById('conversationMessages');
+    msgEl.innerHTML = '<div class="text-center py-4 text-muted">加载中...</div>';
+    fetch(`/api/notifications/conversations/${listingId}/${otherUserId}`)
+        .then(res => res.json())
+        .then(data => {
+            if (data.code === 0) {
+                renderConversationMessages(data.data.messages);
+                document.getElementById('conversationCompose').style.display = 'block';
+                // 加入会话房间以接收实时消息
+                if (data.data.conversation_id) {
+                    joinConversationRoom(data.data.conversation_id);
+                }
+            }
+        });
+}
+
+function renderConversationMessages(msgs) {
+    const msgEl = document.getElementById('conversationMessages');
+    if (!msgs || msgs.length === 0) {
+        msgEl.innerHTML = '<div class="text-center py-4 text-muted">暂无消息</div>';
+        return;
+    }
+    msgEl.innerHTML = msgs.map(m => `
+        <div class="mb-2">
+            <div class="small text-muted">${m.from === CURRENT_USER_ID ? '我' : '对方'} · ${formatDateTime(m.created_at)}</div>
+            <div class="p-2 ${m.from === CURRENT_USER_ID ? 'bg-primary text-white' : 'bg-light text-dark'} rounded">${m.message}</div>
+        </div>
+    `).join('');
+    msgEl.scrollTop = msgEl.scrollHeight;
+}
+
+document.getElementById('conversationSendBtn')?.addEventListener('click', function() {
+    const text = document.getElementById('conversationMessage').value.trim();
+    if (!text || !activeConversation) return alert('请选择会话并输入消息');
+    fetch(`/api/notifications/conversations/${activeConversation.listing_id}/${activeConversation.other_user_id}/send`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: text })
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.code === 0) {
+            document.getElementById('conversationMessage').value = '';
+            loadConversationMessages(activeConversation.listing_id, activeConversation.other_user_id);
+            try { updateUnreadCount(); } catch(e) {}
+        } else {
+            alert(data.message || '发送失败');
+        }
+    });
+});
+
+// 点击回复按钮，直接跳转到会话视图
+function openReplyToConversation(notificationId, senderId, senderName, listingId) {
+    // 先标记该通知为已读
+    fetch(`/api/notifications/${notificationId}/read`, { method: 'POST' });
+    
+    // 切换到会话视图
+    showConversationsView();
+    
+    // 直接使用已有的房源ID和发送者ID加载会话
+    setTimeout(() => {
+        activeConversation = { listing_id: listingId, other_user_id: senderId };
+        loadConversationMessages(listingId, senderId);
+    }, 100);
+}
+
+</script>
+{% endblock %}

@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+
+{% block title %}房源管理 - Smart Rental{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold mb-1">房源管理</h2>
+            <p class="text-muted mb-0">查看、上架/下架和删除你发布的房源</p>
+        </div>
+        <a href="{{ url_for('listings.create_listing_page') }}" class="btn btn-primary rounded-pill">发布新房源</a>
+    </div>
+
+    {% if listings %}
+    <div class="row g-4">
+        {% for listing in listings %}
+        <div class="col-md-6 col-xl-4">
+            <div class="card h-100 shadow-sm border-0 rounded-4">
+                <div class="card-body d-flex flex-column">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <h5 class="fw-bold mb-0">{{ listing.title }}</h5>
+                        <span class="badge {{ 'bg-success' if listing.status == 'available' else 'bg-secondary' }}">
+                            {{ '可租' if listing.status == 'available' else '已下架' }}
+                        </span>
+                    </div>
+                    <p class="text-muted small mb-1">房源ID：{{ listing.public_id }}</p>
+                    <p class="text-muted mb-2">{{ listing.district }} · {{ listing.house_type }}</p>
+                    <p class="mb-2"><strong>租金：</strong> ¥{{ listing.price }}</p>
+                    <p class="mb-2 text-muted small">{{ listing.address }}</p>
+                    <p class="text-muted small mb-4">{{ listing.created_at.strftime('%Y-%m-%d %H:%M') if listing.created_at else '' }}</p>
+
+                    <div class="mt-auto d-grid gap-2">
+                        <a href="{{ url_for('listings.listing_detail_page', id=listing.id) }}" class="btn btn-outline-primary rounded-pill">查看详情</a>
+                        <form action="{{ url_for('listings.update_listing_status', id=listing.id) }}" method="POST">
+                            <input type="hidden" name="status" value="{{ 'unavailable' if listing.status == 'available' else 'available' }}">
+                            <button type="submit" class="btn btn-warning w-100 rounded-pill">
+                                {{ '下架房源' if listing.status == 'available' else '上架房源' }}
+                            </button>
+                        </form>
+                        <form action="{{ url_for('listings.delete_listing', id=listing.id) }}" method="POST" onsubmit="return confirm('确定删除该房源吗？');">
+                            <button type="submit" class="btn btn-danger w-100 rounded-pill">删除房源</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="card border-0 shadow-sm rounded-4">
+        <div class="card-body text-center py-5">
+            <h4 class="fw-bold mb-2">还没有发布房源</h4>
+            <p class="text-muted mb-4">点击下方按钮发布第一套房源</p>
+            <a href="{{ url_for('listings.create_listing_page') }}" class="btn btn-primary rounded-pill px-4">发布新房源</a>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

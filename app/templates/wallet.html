@@ -1,0 +1,413 @@
+{% extends "base.html" %}
+
+{% block title %}平台钱包 - 乌托邦租赁{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <h2 class="fw-bold mb-2">💳 平台钱包</h2>
+            <p class="text-muted mb-0">管理您的钱包账户，支持充值、提现和查看交易记录。</p>
+        </div>
+        <div>
+            <a href="{{ url_for('views.profile_page') }}" class="btn btn-outline-secondary rounded-pill">返回个人中心</a>
+        </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <!-- 钱包余额卡片 -->
+        <div class="col-lg-12">
+            <div class="card border-0 shadow-lg rounded-4 bg-gradient" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                <div class="card-body p-5 text-white">
+                    <div class="row align-items-center">
+                        <div class="col-md-8">
+                            <p class="mb-2 opacity-75">账户余额</p>
+                            <h1 class="fw-bold mb-0" id="balanceDisplay">¥0.00</h1>
+                            <p class="mt-3 mb-0 small opacity-75">
+                                <span id="totalRecharge">累计充值 ¥0.00</span> | 
+                                <span id="totalWithdraw">累计提现 ¥0.00</span> | 
+                                <span id="totalSpent">累计消费 ¥0.00</span>
+                            </p>
+                        </div>
+                        <div class="col-md-4 text-md-end">
+                            <div class="lh-lg">
+                                <p class="mb-2">
+                                    <button class="btn btn-light rounded-pill px-4" onclick="showRechargeModal()">
+                                        <i class="fas fa-plus"></i> 充值
+                                    </button>
+                                </p>
+                                <p class="mb-0">
+                                    <button class="btn btn-outline-light rounded-pill px-4" onclick="showWithdrawModal()">
+                                        <i class="fas fa-arrow-right"></i> 提现
+                                    </button>
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 交易记录 -->
+    <div class="row g-4">
+        <div class="col-lg-12">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-header bg-white p-4 border-bottom">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h5 class="fw-bold mb-0">📜 交易记录</h5>
+                        <select id="transactionTypeFilter" class="form-select w-auto" onchange="filterTransactions()">
+                            <option value="">所有交易</option>
+                            <option value="recharge">充值</option>
+                            <option value="withdraw">提现</option>
+                            <option value="payment">支付租金</option>
+                            <option value="refund">退款</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th class="ps-4">交易类型</th>
+                                    <th>金额</th>
+                                    <th>交易前余额</th>
+                                    <th>交易后余额</th>
+                                    <th>时间</th>
+                                    <th>备注</th>
+                                </tr>
+                            </thead>
+                            <tbody id="transactionsList">
+                                <tr><td colspan="6" class="text-center text-muted py-4">加载中...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <nav aria-label="分页" class="d-flex justify-content-center py-3">
+                        <ul class="pagination" id="paginationPlaceholder"></ul>
+                    </nav>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 充值模态框 -->
+<div class="modal fade" id="rechargeModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 rounded-4">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title fw-bold">💰 充值钱包</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">充值金额</label>
+                    <div class="input-group input-group-lg">
+                        <span class="input-group-text rounded-start-3 border-0">¥</span>
+                        <input type="number" id="rechargeAmount" class="form-control rounded-end-3 border-0" 
+                               placeholder="请输入充值金额" min="0.01" max="999999.99" step="0.01">
+                    </div>
+                    <small class="text-muted d-block mt-2">单次充值金额：¥0.01 - ¥999,999.99</small>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">快速充值</label>
+                    <div class="d-grid gap-2" style="grid-template-columns: repeat(3, 1fr);">
+                        <button class="btn btn-outline-primary rounded-3" onclick="setRechargeAmount(100)">¥100</button>
+                        <button class="btn btn-outline-primary rounded-3" onclick="setRechargeAmount(500)">¥500</button>
+                        <button class="btn btn-outline-primary rounded-3" onclick="setRechargeAmount(1000)">¥1000</button>
+                        <button class="btn btn-outline-primary rounded-3" onclick="setRechargeAmount(2000)">¥2000</button>
+                        <button class="btn btn-outline-primary rounded-3" onclick="setRechargeAmount(5000)">¥5000</button>
+                        <button class="btn btn-outline-primary rounded-3" onclick="setRechargeAmount(10000)">¥10000</button>
+                    </div>
+                </div>
+
+                <div class="alert alert-info border-0 rounded-3 mb-3">
+                    <i class="fas fa-info-circle"></i> 充值后立即可用，支持支付租金、服务费等各类消费。
+                </div>
+            </div>
+            <div class="modal-footer border-0 pt-0">
+                <button type="button" class="btn btn-secondary rounded-pill" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary rounded-pill px-5" onclick="submitRecharge()">确认充值</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 提现模态框 -->
+<div class="modal fade" id="withdrawModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 rounded-4">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title fw-bold">🏦 申请提现</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="alert alert-success border-0 rounded-3 mb-3">
+                    <strong>当前余额：</strong><span id="withdrawableBalance">¥0.00</span>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">提现金额</label>
+                    <div class="input-group input-group-lg">
+                        <span class="input-group-text rounded-start-3 border-0">¥</span>
+                        <input type="number" id="withdrawAmount" class="form-control rounded-end-3 border-0" 
+                               placeholder="请输入提现金额" min="0.01" max="999999.99" step="0.01">
+                    </div>
+                    <small class="text-muted d-block mt-2">单次提现金额：¥0.01 - ¥999,999.99</small>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">提现账户</label>
+                    <select class="form-select form-select-lg rounded-3">
+                        <option selected>绑定的银行卡 (尾号8888)</option>
+                        <option>支付宝账户</option>
+                        <option>微信账户</option>
+                    </select>
+                </div>
+
+                <div class="alert alert-warning border-0 rounded-3 mb-3">
+                    <i class="fas fa-clock"></i> 提现申请提交后，预计 1-2 个工作日到账。
+                </div>
+
+                <div class="form-check mb-3">
+                    <input class="form-check-input" type="checkbox" id="withdrawAgree">
+                    <label class="form-check-label" for="withdrawAgree">
+                        我已阅读并同意<a href="#" class="text-decoration-none">提现协议</a>
+                    </label>
+                </div>
+            </div>
+            <div class="modal-footer border-0 pt-0">
+                <button type="button" class="btn btn-secondary rounded-pill" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary rounded-pill px-5" onclick="submitWithdraw()">确认提现</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let currentWalletInfo = null;
+let rechargeModal = null;
+let withdrawModal = null;
+
+function formatMoney(amount) {
+    return '¥' + parseFloat(amount).toFixed(2);
+}
+
+function getTransactionTypeLabel(type) {
+    const labels = {
+        'recharge': '充值',
+        'withdraw': '提现',
+        'payment': '支付租金',
+        'refund': '退款',
+        'transfer': '转账'
+    };
+    return labels[type] || type;
+}
+
+function getTransactionTypeBadge(type) {
+    const badges = {
+        'recharge': '<span class="badge bg-success">+充值</span>',
+        'withdraw': '<span class="badge bg-warning">−提现</span>',
+        'payment': '<span class="badge bg-danger">−支付</span>',
+        'refund': '<span class="badge bg-info">+退款</span>',
+        'transfer': '<span class="badge bg-secondary">转账</span>'
+    };
+    return badges[type] || `<span class="badge bg-light text-dark">${type}</span>`;
+}
+
+function loadWalletInfo() {
+    fetch('/wallet/info')
+        .then(response => response.json())
+        .then(data => {
+            if (data.error) {
+                alert('无法加载钱包信息：' + data.error);
+                return;
+            }
+            currentWalletInfo = data;
+            document.getElementById('balanceDisplay').textContent = formatMoney(data.balance);
+            document.getElementById('totalRecharge').textContent = '累计充值 ' + formatMoney(data.total_recharge);
+            document.getElementById('totalWithdraw').textContent = '累计提现 ' + formatMoney(data.total_withdraw);
+            document.getElementById('totalSpent').textContent = '累计消费 ' + formatMoney(data.total_spent);
+            document.getElementById('withdrawableBalance').textContent = formatMoney(data.balance);
+            
+            loadTransactions(1);
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('加载钱包信息失败');
+        });
+}
+
+function loadTransactions(page = 1) {
+    const typeFilter = document.getElementById('transactionTypeFilter').value;
+    let url = `/wallet/transactions?page=${page}&per_page=10`;
+    if (typeFilter) {
+        url += `&type=${typeFilter}`;
+    }
+
+    fetch(url)
+        .then(response => response.json())
+        .then(data => {
+            if (data.error) {
+                alert('无法加载交易记录：' + data.error);
+                return;
+            }
+
+            const tbody = document.getElementById('transactionsList');
+            if (data.transactions.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">暂无交易记录</td></tr>';
+            } else {
+                tbody.innerHTML = data.transactions.map(t => `
+                    <tr>
+                        <td class="ps-4">${getTransactionTypeBadge(t.transaction_type)}</td>
+                        <td class="${t.transaction_type.includes('recharge') || t.transaction_type === 'refund' ? 'text-success' : 'text-danger'} fw-semibold">
+                            ${t.transaction_type.includes('recharge') || t.transaction_type === 'refund' ? '+' : '−'}${formatMoney(t.amount)}</td>
+                        <td>${formatMoney(t.balance_before)}</td>
+                        <td>${formatMoney(t.balance_after)}</td>
+                        <td class="text-muted small">${t.created_at.slice(0, 16).replace('T', ' ')}</td>
+                        <td class="text-muted small">${t.description || '−'}</td>
+                    </tr>
+                `).join('');
+            }
+
+            renderPagination(data.total, data.per_page, page);
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('加载交易记录失败');
+        });
+}
+
+function renderPagination(total, perPage, currentPage) {
+    const totalPages = Math.ceil(total / perPage);
+    const paginationHtml = document.getElementById('paginationPlaceholder');
+    
+    if (totalPages <= 1) {
+        paginationHtml.innerHTML = '';
+        return;
+    }
+
+    let html = '';
+    
+    // 上一页
+    if (currentPage > 1) {
+        html += `<li class="page-item"><a class="page-link rounded-2" href="javascript:loadTransactions(${currentPage - 1})">上一页</a></li>`;
+    }
+    
+    // 页码
+    for (let i = Math.max(1, currentPage - 2); i <= Math.min(totalPages, currentPage + 2); i++) {
+        html += `<li class="page-item ${i === currentPage ? 'active' : ''}">
+                    <a class="page-link rounded-2" href="javascript:loadTransactions(${i})">${i}</a>
+                </li>`;
+    }
+    
+    // 下一页
+    if (currentPage < totalPages) {
+        html += `<li class="page-item"><a class="page-link rounded-2" href="javascript:loadTransactions(${currentPage + 1})">下一页</a></li>`;
+    }
+    
+    paginationHtml.innerHTML = html;
+}
+
+function filterTransactions() {
+    loadTransactions(1);
+}
+
+function showRechargeModal() {
+    if (!rechargeModal) {
+        rechargeModal = new bootstrap.Modal(document.getElementById('rechargeModal'));
+    }
+    document.getElementById('rechargeAmount').value = '';
+    rechargeModal.show();
+}
+
+function showWithdrawModal() {
+    if (!withdrawModal) {
+        withdrawModal = new bootstrap.Modal(document.getElementById('withdrawModal'));
+    }
+    document.getElementById('withdrawAmount').value = '';
+    document.getElementById('withdrawAgree').checked = false;
+    withdrawModal.show();
+}
+
+function setRechargeAmount(amount) {
+    document.getElementById('rechargeAmount').value = amount;
+}
+
+function submitRecharge() {
+    const amount = document.getElementById('rechargeAmount').value;
+    
+    if (!amount || parseFloat(amount) <= 0) {
+        alert('请输入正确的充值金额');
+        return;
+    }
+
+    fetch('/wallet/recharge', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ amount: parseFloat(amount) })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.error) {
+            alert('充值失败：' + data.error);
+            return;
+        }
+        alert('✅ ' + data.message);
+        rechargeModal.hide();
+        loadWalletInfo();
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('充值失败，请重试');
+    });
+}
+
+function submitWithdraw() {
+    const amount = document.getElementById('withdrawAmount').value;
+    const isAgree = document.getElementById('withdrawAgree').checked;
+
+    if (!amount || parseFloat(amount) <= 0) {
+        alert('请输入正确的提现金额');
+        return;
+    }
+
+    if (!isAgree) {
+        alert('请同意提现协议');
+        return;
+    }
+
+    if (!confirm(`确定要提现 ¥${parseFloat(amount).toFixed(2)} 吗？`)) {
+        return;
+    }
+
+    fetch('/wallet/withdraw', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ amount: parseFloat(amount) })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.error) {
+            alert('提现失败：' + data.error);
+            return;
+        }
+        alert('✅ ' + data.message);
+        withdrawModal.hide();
+        loadWalletInfo();
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('提现失败，请重试');
+    });
+}
+
+// 页面加载时初始化
+document.addEventListener('DOMContentLoaded', function() {
+    loadWalletInfo();
+});
+</script>
+
+{% endblock %}

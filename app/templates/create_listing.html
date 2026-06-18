@@ -1,0 +1,361 @@
+{% extends "base.html" %}
+
+{% block title %}发布房源 - 智慧租房平台{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card shadow-lg border-0 rounded-4">
+                <div class="card-header bg-primary text-white rounded-top-4">
+                    <h3 class="fw-bold mb-0">🏠 发布新房源</h3>
+                </div>
+                <div class="card-body p-4">
+                    <form id="createListingForm" enctype="multipart/form-data">
+                        <!-- 标题 -->
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">房源标题 <span class="text-danger">*</span></label>
+                            <input type="text" name="title" class="form-control" placeholder="例如：市中心精装两室一厅" required>
+                        </div>
+
+                        <!-- 描述 -->
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">房源描述 <span class="text-danger">*</span></label>
+                            <textarea name="description" class="form-control" rows="4" placeholder="描述房源特色、周边配套等" required></textarea>
+                        </div>
+
+                        <div class="row">
+                            <!-- 价格 -->
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-bold">租金（元/月） <span class="text-danger">*</span></label>
+                                <input type="number" name="price" class="form-control" placeholder="2500" required>
+                            </div>
+                            
+                            <!-- 户型 -->
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-bold">户型 <span class="text-danger">*</span></label>
+                                <select name="house_type" class="form-select" required>
+                                    <option value="">请选择</option>
+                                    <option value="一室一厅">一室一厅</option>
+                                    <option value="两室一厅">两室一厅</option>
+                                    <option value="三室两厅">三室两厅</option>
+                                    <option value="四室两厅">四室两厅</option>
+                                    <option value="单身公寓">单身公寓</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <!-- 地区 -->
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-bold">所在地区 <span class="text-danger">*</span></label>
+                                <select name="district" class="form-select" required>
+                                    <option value="">请选择</option>
+                                    <option value="">-- 华东地区 --</option>
+                                    <option value="上海-浦东新区">上海-浦东新区</option>
+                                    <option value="上海-黄浦区">上海-黄浦区</option>
+                                    <option value="上海-静安区">上海-静安区</option>
+                                    <option value="上海-徐汇区">上海-徐汇区</option>
+                                    <option value="上海-长宁区">上海-长宁区</option>
+                                    <option value="上海-杨浦区">上海-杨浦区</option>
+                                    <option value="上海-虹口区">上海-虹口区</option>
+                                    <option value="上海-闵行区">上海-闵行区</option>
+                                    <option value="杭州-上城区">杭州-上城区</option>
+                                    <option value="杭州-下城区">杭州-下城区</option>
+                                    <option value="杭州-江干区">杭州-江干区</option>
+                                    <option value="杭州-拱墅区">杭州-拱墅区</option>
+                                    <option value="">-- 华北地区 --</option>
+                                    <option value="北京-朝阳区">北京-朝阳区</option>
+                                    <option value="北京-海淀区">北京-海淀区</option>
+                                    <option value="北京-丰台区">北京-丰台区</option>
+                                    <option value="北京-东城区">北京-东城区</option>
+                                    <option value="北京-西城区">北京-西城区</option>
+                                    <option value="北京-昌平区">北京-昌平区</option>
+                                    <option value="天津-河东区">天津-河东区</option>
+                                    <option value="天津-和平区">天津-和平区</option>
+                                    <option value="">-- 华中地区 --</option>
+                                    <option value="武汉-武昌区">武汉-武昌区</option>
+                                    <option value="武汉-汉口区">武汉-汉口区</option>
+                                    <option value="武汉-汉阳区">武汉-汉阳区</option>
+                                    <option value="成都-武侯区">成都-武侯区</option>
+                                    <option value="成都-锦江区">成都-锦江区</option>
+                                    <option value="">-- 华南地区 --</option>
+                                    <option value="深圳-南山区">深圳-南山区</option>
+                                    <option value="深圳-福田区">深圳-福田区</option>
+                                    <option value="深圳-宝安区">深圳-宝安区</option>
+                                    <option value="深圳-龙华区">深圳-龙华区</option>
+                                    <option value="广州-天河区">广州-天河区</option>
+                                    <option value="广州-越秀区">广州-越秀区</option>
+                                    <option value="广州-海珠区">广州-海珠区</option>
+                                </select>
+                            </div>
+                            
+                            <!-- 状态 -->
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-bold">发布状态</label>
+                                <select name="status" class="form-select">
+                                    <option value="available">立即上架</option>
+                                    <option value="unavailable">暂不上架</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- 详细地址 -->
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">详细地址 <span class="text-danger">*</span></label>
+                            <input type="text" name="address" class="form-control" placeholder="例如：友好路123号阳光小区3栋2单元" required>
+                        </div>
+
+                        <!-- 图片上传 -->
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">上传图片（请选择清晰的房间照片）</label>
+                            <div class="input-group">
+                                <input type="file" id="imageInput" name="images" class="form-control" multiple accept="image/*" onchange="previewAndValidateImages(this)">
+                                <span class="input-group-text">最多5张</span>
+                            </div>
+                            <small class="text-muted d-block mt-2">
+                                ✓ 支持 JPG/PNG/GIF 格式 &nbsp; | &nbsp; 
+                                ✓ 单张最大 10MB &nbsp; | &nbsp; 
+                                ✓ 系统会自动压缩和生成缩略图
+                            </small>
+                        </div>
+
+                        <!-- 上传进度条 -->
+                        <div id="uploadProgressContainer" class="mb-3 d-none">
+                            <div class="progress" style="height: 25px;">
+                                <div id="uploadProgress" class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" style="width: 0%" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100">
+                                    <span id="uploadProgressText">0%</span>
+                                </div>
+                            </div>
+                            <div id="uploadStatus" class="text-muted mt-2 small"></div>
+                        </div>
+
+                        <!-- 图片预览 -->
+                        <div id="imagePreview" class="row g-3 mb-3"></div>
+
+                        <!-- 错误提示 -->
+                        <div id="imageError" class="alert alert-warning d-none" role="alert"></div>
+
+                        <!-- 房东ID（隐藏字段，实际应从登录状态获取） -->
+                        <input type="hidden" name="landlord_id" value="{{ current_user.id if current_user.is_authenticated else '' }}">
+
+                        <!-- 提交按钮 -->
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-primary btn-lg rounded-pill">发布房源</button>
+                            <a href="/" class="btn btn-outline-secondary rounded-pill">返回首页</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+const MAX_FILES = 5;
+const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
+const MAX_TOTAL_SIZE = 50 * 1024 * 1024; // 50MB
+
+// 图片压缩函数
+function compressImage(file, callback) {
+    const reader = new FileReader();
+    reader.readAsDataURL(file);
+    reader.onload = (e) => {
+        const img = new Image();
+        img.src = e.target.result;
+        img.onload = () => {
+            const canvas = document.createElement('canvas');
+            let width = img.width;
+            let height = img.height;
+            
+            // 如果图片过大，按比例缩小
+            const MAX_WIDTH = 2000;
+            const MAX_HEIGHT = 2000;
+            if (width > height) {
+                if (width > MAX_WIDTH) {
+                    height *= MAX_WIDTH / width;
+                    width = MAX_WIDTH;
+                }
+            } else {
+                if (height > MAX_HEIGHT) {
+                    width *= MAX_HEIGHT / height;
+                    height = MAX_HEIGHT;
+                }
+            }
+            
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, width, height);
+            
+            canvas.toBlob((blob) => {
+                callback(blob);
+            }, file.type, 0.85);
+        };
+    };
+}
+
+// 验证和预览图片
+function previewAndValidateImages(input) {
+    const preview = document.getElementById('imagePreview');
+    const errorDiv = document.getElementById('imageError');
+    preview.innerHTML = '';
+    errorDiv.classList.add('d-none');
+    
+    if (!input.files || input.files.length === 0) {
+        return;
+    }
+    
+    // 文件数量检查
+    if (input.files.length > MAX_FILES) {
+        errorDiv.innerHTML = `❌ 最多只能上传 ${MAX_FILES} 张图片，您选择了 ${input.files.length} 张`;
+        errorDiv.classList.remove('d-none');
+        input.value = '';
+        return;
+    }
+    
+    // 文件大小检查
+    let totalSize = 0;
+    const allFiles = Array.from(input.files);
+    
+    for (let file of allFiles) {
+        if (file.size > MAX_FILE_SIZE) {
+            errorDiv.innerHTML = `❌ 文件 "${file.name}" 超过 10MB 限制 (当前: ${(file.size / 1024 / 1024).toFixed(2)}MB)`;
+            errorDiv.classList.remove('d-none');
+            input.value = '';
+            return;
+        }
+        totalSize += file.size;
+    }
+    
+    if (totalSize > MAX_TOTAL_SIZE) {
+        errorDiv.innerHTML = `❌ 所有文件总大小不能超过 50MB (当前: ${(totalSize / 1024 / 1024).toFixed(2)}MB)`;
+        errorDiv.classList.remove('d-none');
+        input.value = '';
+        return;
+    }
+    
+    // 预览并准备压缩
+    allFiles.forEach((file, index) => {
+        if (file.type.startsWith('image/')) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                // 显示原始预览
+                const col = document.createElement('div');
+                col.className = 'col-6 col-md-4 col-lg-3';
+                col.innerHTML = `
+                    <div class="position-relative">
+                        <img src="${e.target.result}" class="img-fluid rounded-3 border" style="width: 100%; height: 120px; object-fit: cover;">
+                        <small class="badge bg-primary position-absolute bottom-0 start-50 translate-middle-x mb-1">${(file.size / 1024).toFixed(0)}KB</small>
+                    </div>
+                `;
+                preview.appendChild(col);
+            };
+            reader.readAsDataURL(file);
+        }
+    });
+}
+
+// 表单提交 - 添加压缩和进度跟踪
+document.getElementById('createListingForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    const imageInput = document.getElementById('imageInput');
+    const progressContainer = document.getElementById('uploadProgressContainer');
+    const progressBar = document.getElementById('uploadProgress');
+    const progressText = document.getElementById('uploadProgressText');
+    const uploadStatus = document.getElementById('uploadStatus');
+    
+    // 如果有图片，压缩后上传
+    if (imageInput.files && imageInput.files.length > 0) {
+        progressContainer.classList.remove('d-none');
+        uploadStatus.textContent = '正在准备上传...';
+        
+        let processed = 0;
+        const totalFiles = imageInput.files.length;
+        const compressedFiles = [];
+        
+        const processNextFile = () => {
+            if (processed >= totalFiles) {
+                // 所有文件都压缩完成，准备上传
+                submitForm(compressedFiles);
+                return;
+            }
+            
+            const file = imageInput.files[processed];
+            uploadStatus.textContent = `正在准备第 ${processed + 1}/${totalFiles} 张图片...`;
+            
+            compressImage(file, (blob) => {
+                blob.name = file.name;
+                compressedFiles.push(blob);
+                processed++;
+                progressBar.style.width = ((processed / totalFiles) * 50) + '%';
+                progressText.textContent = Math.round((processed / totalFiles) * 50) + '%';
+                processNextFile();
+            });
+        };
+        
+        processNextFile();
+    } else {
+        // 没有图片，直接提交
+        submitForm([]);
+    }
+});
+
+function submitForm(compressedFiles) {
+    const formData = new FormData(document.getElementById('createListingForm'));
+    
+    // 清空原有文件，添加压缩后的文件
+    formData.delete('images');
+    for (let blob of compressedFiles) {
+        formData.append('images', blob, blob.name);
+    }
+    
+    const progressContainer = document.getElementById('uploadProgressContainer');
+    const progressBar = document.getElementById('uploadProgress');
+    const progressText = document.getElementById('uploadProgressText');
+    const uploadStatus = document.getElementById('uploadStatus');
+    
+    uploadStatus.textContent = '正在上传到服务器...';
+    progressBar.style.width = '50%';
+    progressText.textContent = '50%';
+    
+    const xhr = new XMLHttpRequest();
+    
+    // 监听上传进度
+    xhr.upload.addEventListener('progress', (e) => {
+        if (e.lengthComputable) {
+            const percentComplete = (e.loaded / e.total) * 100;
+            const uploadPercent = 50 + (percentComplete * 0.5); // 50-100%
+            progressBar.style.width = uploadPercent + '%';
+            progressText.textContent = Math.round(uploadPercent) + '%';
+        }
+    }, false);
+    
+    xhr.addEventListener('load', () => {
+        if (xhr.status === 201) {
+            const data = JSON.parse(xhr.responseText);
+            progressBar.style.width = '100%';
+            progressText.textContent = '100%';
+            uploadStatus.classList.add('text-success');
+            uploadStatus.innerHTML = '✅ 房源发布成功！正在跳转...';
+            setTimeout(() => {
+                window.location.href = `/listing_detail/${data.listing_public_id}`;
+            }, 1500);
+        } else {
+            const data = JSON.parse(xhr.responseText);
+            uploadStatus.classList.add('text-danger');
+            uploadStatus.textContent = '上传失败：' + (data.error || '未知错误');
+        }
+    }, false);
+    
+    xhr.addEventListener('error', () => {
+        uploadStatus.classList.add('text-danger');
+        uploadStatus.textContent = '上传失败，请检查网络连接';
+    }, false);
+    
+    xhr.open('POST', '/api/listings');
+    xhr.send(formData);
+}
+</script>
+{% endblock %}

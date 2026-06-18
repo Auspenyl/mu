@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+
+{% block title %}预约管理 - 乌托邦租赁{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <h2 class="fw-bold mb-4">📅 预约管理</h2>
+    
+    <div class="card border-0 shadow-sm rounded-4">
+        <div class="card-body p-4">
+            <table class="table table-hover">
+                <thead class="table-light">
+                    <tr>
+                        <th>预约ID</th>
+                        <th>房源ID</th>
+                        <th>预约时间</th>
+                        <th>状态</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody id="appointmentsTable">
+                    <tr>
+                        <td colspan="5" class="text-center text-muted">加载中...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+function formatDateTime(dateStr) {
+    if (!dateStr) return '';
+    let d;
+    if (typeof dateStr === 'string') {
+        if (dateStr.includes('T')) {
+            d = new Date(dateStr);
+        } else {
+            const parts = dateStr.split(' ');
+            const dateParts = parts[0].split('-');
+            const timeParts = parts[1] ? parts[1].split(':') : [0, 0, 0];
+            d = new Date(
+                parseInt(dateParts[0]), parseInt(dateParts[1]) - 1, parseInt(dateParts[2]),
+                parseInt(timeParts[0]), parseInt(timeParts[1]), parseInt(timeParts[2])
+            );
+        }
+    } else {
+        d = new Date(dateStr);
+    }
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    const hours = String(d.getHours()).padStart(2, '0');
+    const minutes = String(d.getMinutes()).padStart(2, '0');
+    return `${year}-${month}-${day} ${hours}:${minutes}`;
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    loadAppointments();
+});
+
+function loadAppointments() {
+    fetch('/api/appointments')
+        .then(response => response.json())
+        .then(data => {
+            const table = document.getElementById('appointmentsTable');
+            if (data.appointments && data.appointments.length > 0) {
+                table.innerHTML = data.appointments.map(apt => `
+                    <tr>
+                        <td>#${apt.id}</td>
+                        <td>${apt.listing_id}</td>
+                        <td>${formatDateTime(apt.appointment_time)}</td>
+                        <td><span class="badge bg-info">${apt.status}</span></td>
+                        <td>
+                            ${apt.status === 'pending' ? `<button class="btn btn-sm btn-outline-danger" onclick="cancelAppointment(${apt.id})">取消</button>` : ''}
+                            ${(apt.status === 'pending' && {{ 'true' if current_user.role == 'landlord' else 'false' }}) ? `<button class="btn btn-sm btn-outline-success ms-1" onclick="confirmAppointment(${apt.id})">确认</button>` : ''}
+                        </td>
+                    </tr>
+                `).join('');
+            } else {
+                table.innerHTML = '<tr><td colspan="5" class="text-center text-muted">暂无预约</td></tr>';
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            document.getElementById('appointmentsTable').innerHTML = '<tr><td colspan="5" class="text-center text-danger">加载失败</td></tr>';
+        });
+}
+
+function cancelAppointment(id) {
+    if (confirm('确定要取消此预约吗？')) {
+        fetch(`/api/appointments/${id}/cancel`, { method: 'PUT' })
+            .then(response => response.json())
+            .then(data => {
+                if (data.message) {
+                    alert(data.message);
+                    loadAppointments();
+                } else {
+                    alert(data.error);
+                }
+            })
+            .catch(error => alert('操作失败'));
+    }
+}
+
+function confirmAppointment(id) {
+    if (confirm('确定要确认此预约吗？')) {
+        fetch(`/api/appointments/${id}/confirm`, { method: 'PUT' })
+            .then(response => response.json())
+            .then(data => {
+                if (data.message) {
+                    alert(data.message);
+                    loadAppointments();
+                } else {
+                    alert(data.error);
+                }
+            })
+            .catch(error => alert('操作失败'));
+    }
+}
+</script>
+{% endblock %}

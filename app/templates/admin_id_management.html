@@ -1,0 +1,358 @@
+{% extends "base.html" %}
+
+{% block title %}ID 管理 - 乌托邦租赁管理员{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- 标题 -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="fw-bold mb-0">🆔 全局 ID 管理系统</h2>
+        <small class="text-muted">系统唯一标识符管理与生成</small>
+    </div>
+
+    <!-- ID 规则说明 -->
+    <div class="alert alert-info alert-dismissible fade show" role="alert">
+        <strong>🔐 ID 生成规则说明：</strong>
+        <ul class="mb-0 mt-2">
+            <li><strong>房东ID：</strong>固定前缀 <code>2026531</code> + 序号（3位） = <code>2026531001</code></li>
+            <li><strong>用户ID：</strong>固定前缀 <code>2028406</code> + 序号（3位） = <code>2028406001</code></li>
+            <li><strong>房源ID：</strong>房东ID + <code>-</code> + 房源序号 = <code>2026531001-1</code></li>
+        </ul>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+
+    <!-- 标签页 -->
+    <div class="card border-0 shadow-sm rounded-4">
+        <div class="card-header bg-white border-bottom">
+            <ul class="nav nav-tabs nav-fill border-0" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" id="landlords-tab" data-bs-toggle="tab" data-bs-target="#landlords" type="button" role="tab">👨‍💼 房东管理</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="tenants-tab" data-bs-toggle="tab" data-bs-target="#tenants" type="button" role="tab">👥 租户管理</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="listings-tab" data-bs-toggle="tab" data-bs-target="#listings" type="button" role="tab">🏠 房源管理</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="admins-tab" data-bs-toggle="tab" data-bs-target="#admins" type="button" role="tab">⚙️ 管理员</button>
+                </li>
+            </ul>
+        </div>
+
+        <div class="card-body">
+            <div class="tab-content">
+                <!-- 房东管理 -->
+                <div class="tab-pane fade show active" id="landlords" role="tabpanel">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="mb-0">房东用户列表</h5>
+                        <button class="btn btn-sm btn-primary" onclick="refreshLandlords()">
+                            <i class="bi bi-arrow-clockwise"></i> 刷新
+                        </button>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0" id="landlords-table">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>数据库ID</th>
+                                    <th>业务ID</th>
+                                    <th>用户名</th>
+                                    <th>真实名称</th>
+                                    <th>联系方式</th>
+                                    <th>房源数量</th>
+                                    <th>注册时间</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="landlords-tbody">
+                                <tr><td colspan="8" class="text-center text-muted">加载中...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- 租户管理 -->
+                <div class="tab-pane fade" id="tenants" role="tabpanel">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="mb-0">租户用户列表</h5>
+                        <button class="btn btn-sm btn-primary" onclick="refreshTenants()">
+                            <i class="bi bi-arrow-clockwise"></i> 刷新
+                        </button>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0" id="tenants-table">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>数据库ID</th>
+                                    <th>业务ID</th>
+                                    <th>用户名</th>
+                                    <th>真实名称</th>
+                                    <th>联系方式</th>
+                                    <th>收藏数量</th>
+                                    <th>注册时间</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tenants-tbody">
+                                <tr><td colspan="8" class="text-center text-muted">加载中...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- 房源管理 -->
+                <div class="tab-pane fade" id="listings" role="tabpanel">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="mb-0">房源列表</h5>
+                        <button class="btn btn-sm btn-primary" onclick="refreshListings()">
+                            <i class="bi bi-arrow-clockwise"></i> 刷新
+                        </button>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0" id="listings-table">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>数据库ID</th>
+                                    <th>房源ID</th>
+                                    <th>房源标题</th>
+                                    <th>房东</th>
+                                    <th>租金/月</th>
+                                    <th>区域</th>
+                                    <th>发布时间</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="listings-tbody">
+                                <tr><td colspan="8" class="text-center text-muted">加载中...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- 管理员 -->
+                <div class="tab-pane fade" id="admins" role="tabpanel">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="mb-0">管理员列表</h5>
+                        <button class="btn btn-sm btn-primary" onclick="refreshAdmins()">
+                            <i class="bi bi-arrow-clockwise"></i> 刷新
+                        </button>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0" id="admins-table">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>数据库ID</th>
+                                    <th>业务ID</th>
+                                    <th>用户名</th>
+                                    <th>真实名称</th>
+                                    <th>电子邮箱</th>
+                                    <th>创建时间</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admins-tbody">
+                                <tr><td colspan="6" class="text-center text-muted">加载中...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 重新生成 ID 模态框 -->
+<div class="modal fade" id="regenerateModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">重新生成 ID</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>确定要为该用户/房源重新生成业务ID吗？</p>
+                <p class="text-muted small mb-0">新ID将按当前系统规则生成。</p>
+                <input type="hidden" id="modalItemType" />
+                <input type="hidden" id="modalItemId" />
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" onclick="confirmRegenerate()">确定生成</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// 初始化
+document.addEventListener('DOMContentLoaded', function() {
+    refreshLandlords();
+    refreshTenants();
+    refreshListings();
+    refreshAdmins();
+});
+
+// 刷新房东列表
+function refreshLandlords() {
+    fetch('/api/services/admin/users?role=landlord')
+        .then(r => r.json())
+        .then(data => {
+            const tbody = document.getElementById('landlords-tbody');
+            if (!data.users || data.users.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" class="text-center text-muted">暂无房东用户</td></tr>';
+                return;
+            }
+            tbody.innerHTML = data.users.map(u => `
+                <tr>
+                    <td><code>${u.id}</code></td>
+                    <td><strong>${u.public_id || '未设置'}</strong></td>
+                    <td>${u.username}</td>
+                    <td>${u.real_name || '-'}</td>
+                    <td>${u.phone || u.email || '-'}</td>
+                    <td><span class="badge bg-info">${getLandlordListingCount(u.id)}</span></td>
+                    <td>${u.created_at}</td>
+                    <td>
+                        <button class="btn btn-xs btn-warning" onclick="openRegenerateModal('user', ${u.id})">
+                            🔄 重生成
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        })
+        .catch(e => console.error(e));
+}
+
+// 刷新租户列表
+function refreshTenants() {
+    fetch('/api/services/admin/users?role=tenant')
+        .then(r => r.json())
+        .then(data => {
+            const tbody = document.getElementById('tenants-tbody');
+            if (!data.users || data.users.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" class="text-center text-muted">暂无租户用户</td></tr>';
+                return;
+            }
+            tbody.innerHTML = data.users.map(u => `
+                <tr>
+                    <td><code>${u.id}</code></td>
+                    <td><strong>${u.public_id || '未设置'}</strong></td>
+                    <td>${u.username}</td>
+                    <td>${u.real_name || '-'}</td>
+                    <td>${u.phone || u.email || '-'}</td>
+                    <td><span class="badge bg-success">--</span></td>
+                    <td>${u.created_at}</td>
+                    <td>
+                        <button class="btn btn-xs btn-warning" onclick="openRegenerateModal('user', ${u.id})">
+                            🔄 重生成
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        })
+        .catch(e => console.error(e));
+}
+
+// 刷新房源列表
+function refreshListings() {
+    fetch('/api/services/admin/listings')
+        .then(r => r.json())
+        .then(data => {
+            const tbody = document.getElementById('listings-tbody');
+            window.allListings = data.listings || [];
+            if (!data.listings || data.listings.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" class="text-center text-muted">暂无房源</td></tr>';
+                return;
+            }
+            tbody.innerHTML = data.listings.map(l => `
+                <tr>
+                    <td><code>${l.id}</code></td>
+                    <td><strong>${l.public_id || '未设置'}</strong></td>
+                    <td>${l.title}</td>
+                    <td>${l.landlord_name}</td>
+                    <td>¥${l.rent}</td>
+                    <td>${l.area_name}</td>
+                    <td>${l.created_at}</td>
+                    <td>
+                        <button class="btn btn-xs btn-warning" onclick="openRegenerateModal('listing', ${l.id})">
+                            🔄 重生成
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        })
+        .catch(e => console.error(e));
+}
+
+// 刷新管理员列表
+function refreshAdmins() {
+    fetch('/api/services/admin/users?role=admin')
+        .then(r => r.json())
+        .then(data => {
+            const tbody = document.getElementById('admins-tbody');
+            if (!data.users || data.users.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted">暂无管理员</td></tr>';
+                return;
+            }
+            tbody.innerHTML = data.users.map(u => `
+                <tr>
+                    <td><code>${u.id}</code></td>
+                    <td><strong>${u.public_id || '未设置'}</strong></td>
+                    <td>${u.username}</td>
+                    <td>${u.real_name || '-'}</td>
+                    <td>${u.email || '-'}</td>
+                    <td>${u.created_at}</td>
+                </tr>
+            `).join('');
+        })
+        .catch(e => console.error(e));
+}
+
+// 获取房东的房源数量
+function getLandlordListingCount(landlordId) {
+    return (window.allListings || []).filter(l => l.landlord_id === landlordId).length;
+}
+
+// 打开重新生成模态框
+function openRegenerateModal(itemType, itemId) {
+    document.getElementById('modalItemType').value = itemType;
+    document.getElementById('modalItemId').value = itemId;
+    new bootstrap.Modal(document.getElementById('regenerateModal')).show();
+}
+
+// 确认重新生成
+function confirmRegenerate() {
+    const itemType = document.getElementById('modalItemType').value;
+    const itemId = document.getElementById('modalItemId').value;
+    const endpoint = itemType === 'user' ? '/admin/regenerate-id' : '/admin/regenerate-listing-id';
+    const payload = itemType === 'user' ? { user_id: itemId } : { listing_id: itemId };
+
+    const fullEndpoint = '/api/services' + endpoint;
+    fetch(fullEndpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.error) {
+            alert('错误: ' + data.error);
+        } else {
+            alert('✅ ' + data.message + '\n新ID: ' + data.new_id);
+            bootstrap.Modal.getInstance(document.getElementById('regenerateModal')).hide();
+            // 刷新所有表格
+            refreshLandlords();
+            refreshTenants();
+            refreshListings();
+            refreshAdmins();
+        }
+    })
+    .catch(e => alert('操作失败: ' + e.message));
+}
+</script>
+
+<style>
+.btn-xs {
+    font-size: 0.75rem;
+    padding: 0.25rem 0.5rem;
+}
+</style>
+{% endblock %}

@@ -1,0 +1,196 @@
+{% extends "base.html" %}
+
+{% block title %}服务中心{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <h2 class="fw-bold mb-4">服务中心</h2>
+    
+    <!-- 标签页 -->
+    <ul class="nav nav-tabs mb-4" id="serviceTabs">
+        <li class="nav-item">
+            <button class="nav-link active" onclick="showTab('maintenance')">报修记录</button>
+        </li>
+        <li class="nav-item">
+            <button class="nav-link" onclick="showTab('complaints')">投诉举报</button>
+        </li>
+    </ul>
+    
+    <!-- 报修记录 -->
+    <div id="maintenanceTab">
+        <div class="card mb-3">
+            <div class="card-body">
+                <h5 class="fw-bold">新建报修</h5>
+                <form id="maintenanceForm">
+                    <div class="mb-3">
+                        <label class="form-label">类别</label>
+                        <select class="form-select" id="mCategory">
+                            <option value="水电维修">水电维修</option>
+                            <option value="家电故障">家电故障</option>
+                            <option value="其他">其他</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">描述</label>
+                        <textarea class="form-control" id="mDescription" rows="3" required></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary">提交报修</button>
+                </form>
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-body">
+                <h5 class="fw-bold mb-3">报修列表</h5>
+                <div id="maintenanceList"></div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 投诉举报 -->
+    <div id="complaintsTab" style="display: none;">
+        <div class="card mb-3">
+            <div class="card-body">
+                <h5 class="fw-bold">新建投诉</h5>
+                <form id="complaintForm">
+                    <div class="mb-3">
+                        <label class="form-label">类型</label>
+                        <select class="form-select" id="cType">
+                            <option value="房东">投诉房东</option>
+                            <option value="房屋">房屋问题</option>
+                            <option value="其他">其他</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">描述</label>
+                        <textarea class="form-control" id="cDescription" rows="3" required></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary">提交投诉</button>
+                </form>
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-body">
+                <h5 class="fw-bold mb-3">投诉列表</h5>
+                <div id="complaintsList"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let listingId = {{ listing.id if listing else 1 }};
+
+// 标签页切换
+function showTab(tab) {
+    document.querySelectorAll('.nav-link').forEach(btn => btn.classList.remove('active'));
+    event.target.classList.add('active');
+    
+    if (tab === 'maintenance') {
+        document.getElementById('maintenanceTab').style.display = 'block';
+        document.getElementById('complaintsTab').style.display = 'none';
+        loadMaintenance();
+    } else {
+        document.getElementById('maintenanceTab').style.display = 'none';
+        document.getElementById('complaintsTab').style.display = 'block';
+        loadComplaints();
+    }
+}
+
+// 加载报修
+function loadMaintenance() {
+    fetch('/api/services/maintenance')
+        .then(res => res.json())
+        .then(data => {
+            const list = document.getElementById('maintenanceList');
+            if (data.requests && data.requests.length > 0) {
+                list.innerHTML = data.requests.map(r => `
+                    <div class="border-bottom py-3">
+                        <div class="d-flex justify-content-between">
+                            <h6 class="fw-bold">${r.category}</h6>
+                            <span class="badge bg-secondary">${r.status}</span>
+                        </div>
+                        <p class="text-muted mb-1">${r.description}</p>
+                        <small class="text-muted">${r.created_at}</small>
+                    </div>
+                `).join('');
+            } else {
+                list.innerHTML = '<p class="text-muted">暂无报修记录</p>';
+            }
+        })
+        .catch(err => {
+            console.error(err);
+            document.getElementById('maintenanceList').innerHTML = '<p class="text-muted">加载失败</p>';
+        });
+}
+
+// 加载投诉
+function loadComplaints() {
+    fetch('/api/services/complaints')
+        .then(res => res.json())
+        .then(data => {
+            const list = document.getElementById('complaintsList');
+            if (data.complaints && data.complaints.length > 0) {
+                list.innerHTML = data.complaints.map(c => `
+                    <div class="border-bottom py-3">
+                        <div class="d-flex justify-content-between">
+                            <h6 class="fw-bold">${c.type}</h6>
+                            <span class="badge bg-secondary">${c.status}</span>
+                        </div>
+                        <p class="text-muted mb-1">${c.description}</p>
+                        <small class="text-muted">${c.created_at}</small>
+                    </div>
+                `).join('');
+            } else {
+                list.innerHTML = '<p class="text-muted">暂无投诉记录</p>';
+            }
+        })
+        .catch(err => {
+            console.error(err);
+            document.getElementById('complaintsList').innerHTML = '<p class="text-muted">加载失败</p>';
+        });
+}
+
+// 提交报修
+document.getElementById('maintenanceForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    fetch('/api/services/maintenance', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            listing_id: listingId,
+            category: document.getElementById('mCategory').value,
+            description: document.getElementById('mDescription').value
+        })
+    })
+    .then(() => {
+        document.getElementById('mDescription').value = '';
+        loadMaintenance();
+        alert('提交成功');
+    });
+});
+
+// 提交投诉
+document.getElementById('complaintForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    fetch('/api/services/complaints', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            listing_id: listingId,
+            complaint_type: document.getElementById('cType').value,
+            description: document.getElementById('cDescription').value
+        })
+    })
+    .then(() => {
+        document.getElementById('cDescription').value = '';
+        loadComplaints();
+        alert('提交成功');
+    });
+});
+
+// 初始化
+loadMaintenance();
+</script>
+{% endblock %}

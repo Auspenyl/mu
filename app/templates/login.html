@@ -1,0 +1,245 @@
+{% extends "base.html" %}
+
+{% block title %}登录 - 乌托邦租赁{% endblock %}
+
+{% block extra_css %}
+<style>
+    .auth-wrapper {
+        min-height: calc(100vh - 130px);
+        display: flex;
+        align-items: stretch;
+    }
+    .auth-brand-panel {
+        background: linear-gradient(145deg, #1a2744 0%, #2d4a8a 60%, #1e6fb5 100%);
+        padding: 60px 50px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        position: relative;
+        overflow: hidden;
+    }
+    .auth-brand-panel::before {
+        content: '';
+        position: absolute;
+        top: -80px; right: -80px;
+        width: 300px; height: 300px;
+        background: rgba(255,255,255,0.05);
+        border-radius: 50%;
+    }
+    .auth-brand-panel::after {
+        content: '';
+        position: absolute;
+        bottom: -60px; left: -60px;
+        width: 250px; height: 250px;
+        background: rgba(255,255,255,0.04);
+        border-radius: 50%;
+    }
+    .auth-form-panel {
+        background: #fff;
+        padding: 60px 50px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+    }
+    .feature-item {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 14px 0;
+        border-bottom: 1px solid rgba(255,255,255,0.08);
+        color: rgba(255,255,255,0.9);
+    }
+    .feature-item:last-child { border-bottom: none; }
+    .feature-icon-wrap {
+        width: 40px; height: 40px;
+        background: rgba(255,255,255,0.12);
+        border-radius: 10px;
+        display: flex; align-items: center; justify-content: center;
+        flex-shrink: 0;
+        font-size: 1.1rem;
+    }
+    .form-control:focus {
+        border-color: #2d4a8a;
+        box-shadow: 0 0 0 0.2rem rgba(45,74,138,0.15);
+    }
+    .btn-login {
+        background: linear-gradient(135deg, #2d4a8a 0%, #1e6fb5 100%);
+        border: none;
+        font-weight: 600;
+        letter-spacing: 0.5px;
+        transition: all 0.3s;
+    }
+    .btn-login:hover {
+        background: linear-gradient(135deg, #1a2744 0%, #2d4a8a 100%);
+        transform: translateY(-1px);
+        box-shadow: 0 5px 15px rgba(45,74,138,0.3);
+    }
+    .input-group-icon {
+        background: #f8f9fa;
+        border-right: none;
+        color: #6c757d;
+    }
+    .form-control-icon {
+        border-left: none;
+    }
+    .form-control-icon:focus {
+        border-left: none;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="auth-wrapper">
+    <div class="row g-0 w-100">
+        <!-- 左侧品牌面板 -->
+        <div class="col-lg-5 auth-brand-panel d-none d-lg-flex">
+            <div class="position-relative z-1">
+                <div class="d-flex align-items-center gap-3 mb-5">
+                    <i class="bi bi-house-heart-fill text-warning" style="font-size: 2.5rem;"></i>
+                    <div>
+                        <div class="fw-bold text-white fs-4">乌托邦租赁</div>
+                        <div class="text-white-50 small">智能房屋租赁平台</div>
+                    </div>
+                </div>
+                <h2 class="text-white fw-bold mb-2" style="font-size: 2rem;">欢迎回来</h2>
+                <p class="mb-5" style="color: rgba(255,255,255,0.7); font-size: 1.05rem;">登录后畅享全部功能，轻松管理您的租房生活</p>
+
+                <div class="mt-2">
+                    <div class="feature-item">
+                        <div class="feature-icon-wrap"><i class="bi bi-search text-warning"></i></div>
+                        <div>
+                            <div class="fw-semibold" style="font-size: 0.95rem;">智能找房</div>
+                            <div style="font-size: 0.82rem; color: rgba(255,255,255,0.55);">多维度筛选，精准匹配心仪房源</div>
+                        </div>
+                    </div>
+                    <div class="feature-item">
+                        <div class="feature-icon-wrap"><i class="bi bi-file-earmark-check text-warning"></i></div>
+                        <div>
+                            <div class="fw-semibold" style="font-size: 0.95rem;">电子合同</div>
+                            <div style="font-size: 0.82rem; color: rgba(255,255,255,0.55);">在线签约，安全合规，随时查阅</div>
+                        </div>
+                    </div>
+                    <div class="feature-item">
+                        <div class="feature-icon-wrap"><i class="bi bi-wallet2 text-warning"></i></div>
+                        <div>
+                            <div class="fw-semibold" style="font-size: 0.95rem;">平台钱包</div>
+                            <div style="font-size: 0.82rem; color: rgba(255,255,255,0.55);">资金安全透明，一键缴租</div>
+                        </div>
+                    </div>
+                    <div class="feature-item">
+                        <div class="feature-icon-wrap"><i class="bi bi-people text-warning"></i></div>
+                        <div>
+                            <div class="fw-semibold" style="font-size: 0.95rem;">租客社区</div>
+                            <div style="font-size: 0.82rem; color: rgba(255,255,255,0.55);">真实交流，避坑指南，寻找好室友</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 右侧表单面板 -->
+        <div class="col-lg-7 auth-form-panel">
+            <div style="max-width: 420px; margin: 0 auto; width: 100%;">
+                <!-- 移动端品牌 -->
+                <div class="d-flex align-items-center gap-2 mb-4 d-lg-none">
+                    <i class="bi bi-house-heart-fill" style="color: #2d4a8a; font-size: 1.5rem;"></i>
+                    <span class="fw-bold" style="color: #2d4a8a; font-size: 1.2rem;">乌托邦租赁</span>
+                </div>
+
+                <h3 class="fw-bold mb-1" style="color: #1a2744;">用户登录</h3>
+                <p class="text-muted mb-4">还没有账户？<a href="/register" class="fw-semibold text-decoration-none" style="color: #2d4a8a;">立即注册</a></p>
+
+                <form id="loginForm">
+                    <div class="mb-4">
+                        <label class="form-label fw-semibold text-secondary small">用户名</label>
+                        <div class="input-group">
+                            <span class="input-group-text input-group-icon border-end-0"><i class="bi bi-person"></i></span>
+                            <input type="text" name="username" class="form-control form-control-icon border-start-0 ps-0" placeholder="请输入用户名" required>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label fw-semibold text-secondary small">密码</label>
+                        <div class="input-group">
+                            <span class="input-group-text input-group-icon border-end-0"><i class="bi bi-lock"></i></span>
+                            <input type="password" name="password" id="passwordInput" class="form-control form-control-icon border-start-0 ps-0" placeholder="请输入密码" required>
+                            <button type="button" class="input-group-text bg-white border-start-0" onclick="togglePassword()" style="cursor:pointer;">
+                                <i class="bi bi-eye" id="eyeIcon"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <div class="form-check mb-0">
+                            <input type="checkbox" class="form-check-input" id="rememberMe" name="remember_me">
+                            <label class="form-check-label small text-muted" for="rememberMe">记住我</label>
+                        </div>
+                    </div>
+
+                    <div class="d-grid mb-3">
+                        <button type="submit" class="btn btn-primary btn-lg btn-login rounded-pill">
+                            <i class="bi bi-box-arrow-in-right me-2"></i>登录
+                        </button>
+                    </div>
+
+                    <div class="text-center">
+                        <a href="{{ url_for('home') }}" class="text-muted small text-decoration-none">
+                            <i class="bi bi-arrow-left me-1"></i>返回首页
+                        </a>
+                    </div>
+                </form>
+
+                <div id="message" class="mt-3"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function togglePassword() {
+    const input = document.getElementById('passwordInput');
+    const icon = document.getElementById('eyeIcon');
+    if (input.type === 'password') {
+        input.type = 'text';
+        icon.className = 'bi bi-eye-slash';
+    } else {
+        input.type = 'password';
+        icon.className = 'bi bi-eye';
+    }
+}
+
+document.getElementById('loginForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    const btn = this.querySelector('button[type=submit]');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>登录中...';
+
+    const formData = {
+        username: document.querySelector('input[name="username"]').value,
+        password: document.querySelector('input[name="password"]').value,
+        remember_me: document.getElementById('rememberMe').checked
+    };
+
+    fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(formData)
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.user) {
+            window.location.href = '/';
+        } else {
+            document.getElementById('message').innerHTML = `<div class="alert alert-danger rounded-3 small"><i class="bi bi-exclamation-circle me-2"></i>${data.error}</div>`;
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-box-arrow-in-right me-2"></i>登录';
+        }
+    })
+    .catch(() => {
+        document.getElementById('message').innerHTML = '<div class="alert alert-danger rounded-3 small"><i class="bi bi-wifi-off me-2"></i>登录失败，请检查网络</div>';
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-box-arrow-in-right me-2"></i>登录';
+    });
+});
+</script>
+{% endblock %}

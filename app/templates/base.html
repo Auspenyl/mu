@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}首页{% endblock %} - 乌托邦智能房屋租赁</title>
+    <!-- Bootstrap 5 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <!-- 自定义 CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    {% block extra_css %}{% endblock %}
+</head>
+<body class="d-flex flex-column min-vh-100">
+
+    <!-- 顶部导航栏 -->
+    <nav class="navbar navbar-expand-lg navbar-dark sticky-top" style="background: linear-gradient(135deg, #1a2744 0%, #2d4a8a 100%); box-shadow: 0 2px 12px rgba(0,0,0,0.2);">
+        <div class="container">
+            <a class="navbar-brand fw-bold d-flex align-items-center gap-2" href="{{ url_for('home') }}" style="font-size: 1.3rem; letter-spacing: 0.5px;">
+                <i class="bi bi-house-heart-fill text-warning"></i>
+                <span>乌托邦租赁</span>
+            </a>
+            <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item"><a class="nav-link px-3" href="{{ url_for('home') }}"><i class="bi bi-house me-1"></i>首页</a></li>
+                    <li class="nav-item"><a class="nav-link px-3" href="{{ url_for('views.search_page') }}"><i class="bi bi-search me-1"></i>找房源</a></li>
+                    {% if current_user.is_authenticated and current_user.role == 'landlord' %}
+                    <li class="nav-item"><a class="nav-link px-3" href="{{ url_for('listings.create_listing_page') }}"><i class="bi bi-plus-circle me-1"></i>发布房源</a></li>
+                    {% endif %}
+                    <li class="nav-item"><a class="nav-link px-3" href="{{ url_for('community.index') }}"><i class="bi bi-chat-dots me-1"></i>交流公告</a></li>
+                </ul>
+                <ul class="navbar-nav align-items-lg-center gap-1">
+                    {% if current_user.is_authenticated %}
+                    <li class="nav-item">
+                        <a class="nav-link position-relative px-3" href="{{ url_for('notifications.notifications_page') }}">
+                            <i class="bi bi-bell me-1"></i>通知
+                            <span id="notificationBadge" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="display: none; font-size: 0.65rem;">
+                                <span id="notificationCount">0</span>
+                            </span>
+                        </a>
+                    </li>
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle d-flex align-items-center gap-2 px-3" href="#" id="userDropdown" role="button" data-bs-toggle="dropdown">
+                            <span class="d-inline-flex align-items-center justify-content-center rounded-circle bg-warning text-dark fw-bold" style="width:28px;height:28px;font-size:0.8rem;">{{ current_user.username[0]|upper }}</span>
+                            <span class="d-none d-lg-inline">{{ current_user.username }}</span>
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end shadow border-0 rounded-3 mt-2" aria-labelledby="userDropdown">
+                            <li class="px-3 py-2 border-bottom mb-1">
+                                <div class="fw-bold">{{ current_user.username }}</div>
+                                <small class="text-muted">{{ '租客' if current_user.role == 'tenant' else ('房东' if current_user.role == 'landlord' else '管理员') }}</small>
+                            </li>
+                            <li><a class="dropdown-item rounded-2 py-2" href="/profile"><i class="bi bi-person-circle me-2 text-primary"></i>个人中心</a></li>
+                            {% if current_user.role == 'tenant' %}
+                            <li><a class="dropdown-item rounded-2 py-2" href="{{ url_for('views.user_dashboard') }}"><i class="bi bi-grid me-2 text-info"></i>我的工作台</a></li>
+                            <li><a class="dropdown-item rounded-2 py-2" href="/appointments"><i class="bi bi-calendar-check me-2 text-success"></i>我的预约</a></li>
+                            <li><a class="dropdown-item rounded-2 py-2" href="/contracts"><i class="bi bi-file-earmark-text me-2 text-warning"></i>我的合同</a></li>
+                            <li><a class="dropdown-item rounded-2 py-2" href="/payments"><i class="bi bi-credit-card me-2 text-danger"></i>租金账单</a></li>
+                            <li><a class="dropdown-item rounded-2 py-2" href="{{ url_for('views.wallet_page') }}"><i class="bi bi-wallet2 me-2 text-success"></i>平台钱包</a></li>
+                            <li><a class="dropdown-item rounded-2 py-2" href="/api/services/page"><i class="bi bi-tools me-2 text-secondary"></i>服务中心</a></li>
+                            {% elif current_user.role == 'landlord' %}
+                            <li><a class="dropdown-item rounded-2 py-2" href="{{ url_for('views.landlord_dashboard') }}"><i class="bi bi-grid me-2 text-info"></i>我的工作台</a></li>
+                            <li><a class="dropdown-item rounded-2 py-2" href="/appointments"><i class="bi bi-calendar-check me-2 text-success"></i>看房预约</a></li>
+                            <li><a class="dropdown-item rounded-2 py-2" href="/contracts"><i class="bi bi-file-earmark-text me-2 text-warning"></i>合同管理</a></li>
+                            <li><a class="dropdown-item rounded-2 py-2" href="{{ url_for('views.wallet_page') }}"><i class="bi bi-wallet2 me-2 text-success"></i>平台钱包</a></li>
+                            <li><a class="dropdown-item rounded-2 py-2" href="/payments"><i class="bi bi-credit-card me-2 text-danger"></i>租金账单</a></li>
+                            <li><a class="dropdown-item rounded-2 py-2" href="/api/services/page"><i class="bi bi-tools me-2 text-secondary"></i>服务中心</a></li>
+                            {% elif current_user.role == 'admin' %}
+                            <li><a class="dropdown-item rounded-2 py-2" href="/admin"><i class="bi bi-shield-check me-2 text-danger"></i>后台管理</a></li>
+                            <li><a class="dropdown-item rounded-2 py-2" href="/payments"><i class="bi bi-credit-card me-2 text-danger"></i>租金账单</a></li>
+                            <li><a class="dropdown-item rounded-2 py-2" href="/api/services/page"><i class="bi bi-tools me-2 text-secondary"></i>服务中心</a></li>
+                            {% endif %}
+                            <li><hr class="dropdown-divider my-1"></li>
+                            <li><a class="dropdown-item rounded-2 py-2 text-danger" href="#" onclick="logout()"><i class="bi bi-box-arrow-right me-2"></i>退出登录</a></li>
+                        </ul>
+                    </li>
+                    {% else %}
+                    <li class="nav-item"><a class="nav-link px-3" href="/login"><i class="bi bi-person me-1"></i>登录</a></li>
+                    <li class="nav-item">
+                        <a class="btn btn-warning btn-sm fw-bold ms-1 rounded-pill px-3" href="/register">
+                            <i class="bi bi-person-plus me-1"></i>免费注册
+                        </a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 主体内容区 -->
+    <main class="flex-grow-1">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- 底部信息 -->
+    <footer class="mt-auto" style="background: linear-gradient(135deg, #1a2744 0%, #0f1a35 100%); color: #adb5bd;">
+        <div class="container py-5">
+            <div class="row g-4">
+                <div class="col-lg-4 col-md-6">
+                    <div class="d-flex align-items-center gap-2 mb-3">
+                        <i class="bi bi-house-heart-fill text-warning fs-4"></i>
+                        <span class="fw-bold text-white fs-5">乌托邦租赁</span>
+                    </div>
+                    <p class="small mb-0" style="line-height: 1.8;">智能房屋租赁平台，连接房东与租客，提供电子合同、在线支付、生活服务一站式解决方案。</p>
+                </div>
+                <div class="col-lg-2 col-md-6 col-6">
+                    <h6 class="text-white fw-bold mb-3">快速入口</h6>
+                    <ul class="list-unstyled small">
+                        <li class="mb-2"><a href="{{ url_for('home') }}" class="text-decoration-none" style="color:#adb5bd;">首页</a></li>
+                        <li class="mb-2"><a href="{{ url_for('views.search_page') }}" class="text-decoration-none" style="color:#adb5bd;">找房源</a></li>
+                        <li class="mb-2"><a href="{{ url_for('community.index') }}" class="text-decoration-none" style="color:#adb5bd;">交流社区</a></li>
+                    </ul>
+                </div>
+                <div class="col-lg-3 col-md-6 col-6">
+                    <h6 class="text-white fw-bold mb-3">平台服务</h6>
+                    <ul class="list-unstyled small">
+                        <li class="mb-2"><i class="bi bi-file-earmark-check me-1 text-warning"></i>电子合同签署</li>
+                        <li class="mb-2"><i class="bi bi-shield-check me-1 text-warning"></i>资金安全保障</li>
+                        <li class="mb-2"><i class="bi bi-tools me-1 text-warning"></i>报修&投诉服务</li>
+                        <li class="mb-2"><i class="bi bi-chat-dots me-1 text-warning"></i>实时在线咨询</li>
+                    </ul>
+                </div>
+                <div class="col-lg-3 col-md-6">
+                    <h6 class="text-white fw-bold mb-3">联系我们</h6>
+                    <ul class="list-unstyled small">
+                        <li class="mb-2"><i class="bi bi-envelope me-1 text-warning"></i>support@utopia-rental.com</li>
+                        <li class="mb-2"><i class="bi bi-telephone me-1 text-warning"></i>400-888-0000</li>
+                        <li class="mb-2"><i class="bi bi-clock me-1 text-warning"></i>周一至周日 9:00-21:00</li>
+                    </ul>
+                </div>
+            </div>
+            <hr style="border-color: rgba(255,255,255,0.1);" class="my-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center">
+                <p class="small mb-0" style="color:#6c757d;">© 2026 乌托邦智能房屋租赁系统. All rights reserved.</p>
+                <p class="small mb-0" style="color:#6c757d;">为房东与租客提供安全、便捷的租赁服务</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        function logout() {
+            fetch('/api/auth/logout', { method: 'POST' })
+                .then(() => {
+                    window.location.href = '/';
+                });
+        }
+
+        // 更新通知计数 - 仅在用户已登录时执行
+        {% if current_user.is_authenticated %}
+        function updateNotificationCount() {
+            fetch('/api/notifications/unread-count')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.code === 0) {
+                        const count = data.data.unread_count;
+                        const badge = document.getElementById('notificationBadge');
+                        const countSpan = document.getElementById('notificationCount');
+                        
+                        if (count > 0) {
+                            countSpan.textContent = count > 99 ? '99+' : count;
+                            badge.style.display = 'inline-block';
+                        } else {
+                            badge.style.display = 'none';
+                        }
+                    }
+                })
+                .catch(error => console.error('Error updating notification count:', error));
+        }
+
+        // 初始化时检查通知
+        document.addEventListener('DOMContentLoaded', function() {
+            updateNotificationCount();
+            // 每30秒检查一次新通知
+            setInterval(updateNotificationCount, 30000);
+        });
+        {% endif %}
+    </script>
+    <script>
+        // SocketIO 客户端连接（如果可用）
+        {% if current_user.is_authenticated %}
+        const CURRENT_USER_ID = {{ current_user.id }};
+        (function() {
+            try {
+                // 动态加载 socket.io 客户端脚本（如果服务端启用了 SocketIO，此脚本会存在）
+                const s = document.createElement('script');
+                s.src = '/socket.io/socket.io.js';
+                s.onload = () => {
+                    try {
+                        const socket = io();
+                        socket.on('connect', () => {
+                            // 加入以用户为单位的房间，服务端可向该房间广播
+                            socket.emit('join', { room: `user_${CURRENT_USER_ID}` });
+                        });
+
+                        socket.on('notification', (payload) => {
+                            try { updateNotificationCount(); } catch(e) {}
+                            // 如果当前在通知中心页面，刷新列表
+                            if (document.getElementById('notificationsList')) {
+                                try { loadNotifications(currentPage); } catch(e) {}
+                            }
+                        });
+                    } catch (e) {}
+                };
+                document.head.appendChild(s);
+            } catch (e) {}
+        })();
+        {% endif %}
+    </script>
+    {% block extra_js %}{% endblock %}
+
+    {% if current_user.is_authenticated and current_user.role in ['tenant', 'landlord'] %}
+    <!-- ========== AI 助手悬浮组件 ========== -->
+    <style>
+    #aiAssistantBtn {
+        position: fixed;
+        bottom: 28px; right: 28px;
+        width: 54px; height: 54px;
+        border-radius: 50%;
+        border: none;
+        cursor: pointer;
+        z-index: 1050;
+        display: flex; align-items: center; justify-content: center;
+        box-shadow: 0 4px 16px rgba(0,0,0,0.22);
+        transition: transform 0.2s, box-shadow 0.2s;
+        background: {% if current_user.role == 'landlord' %}linear-gradient(135deg, #198754, #20a96e){% else %}linear-gradient(135deg, #1a2744, #2d4a8a){% endif %};
+        color: #fff;
+        font-size: 1.4rem;
+    }
+    #aiAssistantBtn:hover { transform: scale(1.1); box-shadow: 0 6px 22px rgba(0,0,0,0.3); }
+    #aiAssistantBtn .ai-pulse {
+        position: absolute; top: 2px; right: 2px;
+        width: 12px; height: 12px;
+        background: #fbbf24; border-radius: 50%;
+        border: 2px solid #fff;
+    }
+
+    #aiChatPanel {
+        position: fixed;
+        bottom: 94px; right: 28px;
+        width: 360px;
+        max-height: 520px;
+        background: #fff;
+        border-radius: 20px;
+        box-shadow: 0 8px 40px rgba(0,0,0,0.18);
+        z-index: 1049;
+        display: none;
+        flex-direction: column;
+        overflow: hidden;
+        border: 1px solid rgba(0,0,0,0.06);
+        animation: aiPanelIn 0.25s ease;
+    }
+    @keyframes aiPanelIn {
+        from { opacity: 0; transform: translateY(16px) scale(0.97); }
+        to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    #aiChatPanel.open { display: flex; }
+
+    .ai-header {
+        padding: 14px 16px;
+        display: flex; align-items: center; gap-10px;
+        color: #fff;
+        flex-shrink: 0;
+        background: {% if current_user.role == 'landlord' %}linear-gradient(135deg, #198754, #20a96e){% else %}linear-gradient(135deg, #1a2744, #2d4a8a){% endif %};
+    }
+    .ai-header-avatar {
+        width: 36px; height: 36px;
+        background: rgba(255,255,255,0.18);
+        border-radius: 50%;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 1.1rem;
+        margin-right: 10px;
+        flex-shrink: 0;
+    }
+    .ai-header-info { flex: 1; }
+    .ai-header-title { font-weight: 700; font-size: 0.95rem; line-height: 1.2; }
+    .ai-header-sub { font-size: 0.75rem; opacity: 0.8; }
+    .ai-header-close {
+        background: rgba(255,255,255,0.15);
+        border: none; color: #fff;
+        width: 28px; height: 28px;
+        border-radius: 50%;
+        cursor: pointer; font-size: 1rem;
+        display: flex; align-items: center; justify-content: center;
+        transition: background 0.15s;
+    }
+    .ai-header-close:hover { background: rgba(255,255,255,0.28); }
+
+    #aiMessages {
+        flex: 1; overflow-y: auto;
+        padding: 14px 14px 8px;
+        display: flex; flex-direction: column; gap: 10px;
+        background: #f8f9fa;
+        scroll-behavior: smooth;
+    }
+    .ai-msg {
+        display: flex; align-items: flex-end; gap: 6px;
+        animation: msgIn 0.18s ease;
+    }
+    @keyframes msgIn { from { opacity: 0; transform: translateY(6px); } to { opacity:1; transform:none; } }
+    .ai-msg.user { flex-direction: row-reverse; }
+    .ai-msg-bubble {
+        max-width: 82%; padding: 9px 13px;
+        border-radius: 16px;
+        font-size: 0.87rem; line-height: 1.55;
+        white-space: pre-wrap; word-break: break-word;
+    }
+    .ai-msg.bot .ai-msg-bubble {
+        background: #fff;
+        border: 1px solid #e9ecef;
+        border-bottom-left-radius: 4px;
+        color: #212529;
+        box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+    }
+    .ai-msg.user .ai-msg-bubble {
+        background: {% if current_user.role == 'landlord' %}#198754{% else %}#2d4a8a{% endif %};
+        color: #fff;
+        border-bottom-right-radius: 4px;
+    }
+    .ai-msg-avatar {
+        width: 28px; height: 28px;
+        border-radius: 50%;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 0.8rem; font-weight: 700;
+        flex-shrink: 0;
+        background: {% if current_user.role == 'landlord' %}linear-gradient(135deg, #198754, #20a96e){% else %}linear-gradient(135deg, #1a2744, #2d4a8a){% endif %};
+        color: #fff;
+    }
+    .ai-msg.user .ai-msg-avatar {
+        background: #e9ecef; color: #495057;
+    }
+    .ai-typing {
+        display: flex; gap: 4px; align-items: center;
+        padding: 10px 14px;
+        background: #fff; border: 1px solid #e9ecef;
+        border-radius: 16px; border-bottom-left-radius: 4px;
+        width: fit-content;
+    }
+    .ai-typing span {
+        width: 7px; height: 7px; border-radius: 50%;
+        background: #adb5bd;
+        animation: typing 1.2s infinite;
+    }
+    .ai-typing span:nth-child(2) { animation-delay: 0.2s; }
+    .ai-typing span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes typing { 0%,60%,100% { transform: none; opacity:0.4; } 30% { transform: translateY(-5px); opacity:1; } }
+
+    .ai-footer {
+        padding: 10px 12px;
+        background: #fff;
+        border-top: 1px solid #f0f0f0;
+        display: flex; gap: 8px; align-items: flex-end;
+        flex-shrink: 0;
+    }
+    #aiInput {
+        flex: 1; border: 1.5px solid #e9ecef;
+        border-radius: 20px; padding: 8px 14px;
+        font-size: 0.87rem; outline: none; resize: none;
+        max-height: 90px; overflow-y: auto;
+        transition: border-color 0.2s;
+        font-family: inherit;
+    }
+    #aiInput:focus { border-color: {% if current_user.role == 'landlord' %}#198754{% else %}#2d4a8a{% endif %}; }
+    #aiSendBtn {
+        width: 36px; height: 36px;
+        border-radius: 50%; border: none;
+        background: {% if current_user.role == 'landlord' %}linear-gradient(135deg, #198754, #20a96e){% else %}linear-gradient(135deg, #1a2744, #2d4a8a){% endif %};
+        color: #fff; cursor: pointer;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 0.9rem;
+        transition: opacity 0.2s, transform 0.15s;
+        flex-shrink: 0;
+    }
+    #aiSendBtn:hover { opacity: 0.88; transform: scale(1.08); }
+    #aiSendBtn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+
+    .ai-quick-btns {
+        padding: 0 12px 10px;
+        display: flex; flex-wrap: wrap; gap: 6px;
+        background: #fff;
+    }
+    .ai-quick-btn {
+        font-size: 0.78rem; padding: 4px 11px;
+        border-radius: 20px;
+        border: 1.5px solid {% if current_user.role == 'landlord' %}#198754{% else %}#2d4a8a{% endif %};
+        color: {% if current_user.role == 'landlord' %}#198754{% else %}#2d4a8a{% endif %};
+        background: transparent; cursor: pointer;
+        transition: all 0.15s; white-space: nowrap;
+    }
+    .ai-quick-btn:hover {
+        background: {% if current_user.role == 'landlord' %}#198754{% else %}#2d4a8a{% endif %};
+        color: #fff;
+    }
+
+    @media (max-width: 480px) {
+        #aiChatPanel { width: calc(100vw - 20px); right: 10px; bottom: 80px; }
+        #aiAssistantBtn { bottom: 18px; right: 18px; }
+    }
+    </style>
+
+    <!-- 悬浮按钮 -->
+    <button id="aiAssistantBtn" title="AI 助手" onclick="toggleAiPanel()">
+        <i class="bi bi-robot"></i>
+        <span class="ai-pulse"></span>
+    </button>
+
+    <!-- 聊天面板 -->
+    <div id="aiChatPanel">
+        <!-- 头部 -->
+        <div class="ai-header">
+            <div class="ai-header-avatar">
+                <i class="bi bi-robot"></i>
+            </div>
+            <div class="ai-header-info">
+                <div class="ai-header-title">
+                    {% if current_user.role == 'landlord' %}房东智能助手{% else %}租客智能助手{% endif %}
+                </div>
+                <div class="ai-header-sub">
+                    <span class="ai-status-dot" style="display:inline-block;width:7px;height:7px;background:#4ade80;border-radius:50%;margin-right:4px;"></span>在线服务中
+                </div>
+            </div>
+            <button class="ai-header-close" onclick="toggleAiPanel()">
+                <i class="bi bi-x-lg"></i>
+            </button>
+        </div>
+
+        <!-- 消息区 -->
+        <div id="aiMessages"></div>
+
+        <!-- 快捷提问（首次显示，发送后隐藏） -->
+        <div class="ai-quick-btns" id="aiQuickBtns">
+            {% if current_user.role == 'landlord' %}
+            <button class="ai-quick-btn" onclick="sendQuick('我想发布一套新房源，怎么操作？')">发布房源</button>
+            <button class="ai-quick-btn" onclick="sendQuick('有租客预约了看房，我怎么确认？')">确认预约</button>
+            <button class="ai-quick-btn" onclick="sendQuick('怎么给租客创建一份合同？')">创建合同</button>
+            <button class="ai-quick-btn" onclick="sendQuick('租客提交了报修，我在哪里处理？')">处理报修</button>
+            <button class="ai-quick-btn" onclick="sendQuick('怎么查看我的收租情况？')">查看账单</button>
+            {% else %}
+            <button class="ai-quick-btn" onclick="sendQuick('我想找一套两室一厅，怎么筛选？')">找两室一厅</button>
+            <button class="ai-quick-btn" onclick="sendQuick('看中一套房子了，怎么预约看房？')">预约看房</button>
+            <button class="ai-quick-btn" onclick="sendQuick('我的合同什么时候到期，在哪看？')">查看合同</button>
+            <button class="ai-quick-btn" onclick="sendQuick('本月租金怎么交？')">缴纳租金</button>
+            <button class="ai-quick-btn" onclick="sendQuick('家里水管坏了，怎么报修？')">提交报修</button>
+            {% endif %}
+        </div>
+
+        <!-- 输入区 -->
+        <div class="ai-footer">
+            <textarea id="aiInput" placeholder="有问题尽管问我～" rows="1"
+                onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendAiMessage();}"
+                oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,90)+'px'"></textarea>
+            <button id="aiSendBtn" onclick="sendAiMessage()" title="发送（Enter）">
+                <i class="bi bi-send-fill"></i>
+            </button>
+        </div>
+    </div>
+
+    <script>
+    const AI_ROLE = '{{ current_user.role }}';
+    const AI_USERNAME = '{{ current_user.username }}';
+    let aiHistory = [];
+    let aiPanelOpen = false;
+    let aiInitDone = false;
+
+    function toggleAiPanel() {
+        const panel = document.getElementById('aiChatPanel');
+        aiPanelOpen = !aiPanelOpen;
+        if (aiPanelOpen) {
+            panel.classList.add('open');
+            if (!aiInitDone) {
+                addBotWelcome();
+                aiInitDone = true;
+            }
+            setTimeout(() => {
+                document.getElementById('aiInput').focus();
+                scrollAiToBottom();
+            }, 120);
+        } else {
+            panel.classList.remove('open');
+        }
+    }
+
+    function addBotWelcome() {
+        const hour = new Date().getHours();
+        const greetWord = hour < 12 ? '早上好' : hour < 18 ? '下午好' : '晚上好';
+        const greet = AI_ROLE === 'landlord'
+            ? `${greetWord}，${AI_USERNAME}！我是小乌 🤖，你的**房东管家助手**。\n\n我能帮你处理平台上的各种事务，比如：\n• 📋 发布/管理房源\n• 📅 处理租客预约\n• 📝 创建和管理合同\n• 🔧 跟进报修投诉\n• 💰 查看租金账单\n\n**点击下方快捷问题**，或直接告诉我你遇到了什么情况～`
+            : `${greetWord}，${AI_USERNAME}！我是小乌 🤖，你的**租房小助手**。\n\n租房过程中有任何疑问都可以问我，比如：\n• 🔍 找房技巧和筛选建议\n• 📅 预约看房流程\n• 📝 合同签署和条款解读\n• 💳 租金支付和钱包充值\n• 🔧 报修和投诉怎么提交\n\n**直接说你的情况**，我给你最具体的指引 👇`;
+        appendBotMessage(greet);
+    }
+
+    function appendUserMessage(text) {
+        const box = document.getElementById('aiMessages');
+        const el = document.createElement('div');
+        el.className = 'ai-msg user';
+        el.innerHTML = `<div class="ai-msg-avatar">${escapeHtml(AI_USERNAME[0].toUpperCase())}</div>
+            <div class="ai-msg-bubble">${escapeHtml(text)}</div>`;
+        box.appendChild(el);
+        hideQuickBtns();
+        scrollAiToBottom();
+    }
+
+    function appendBotMessage(text) {
+        const box = document.getElementById('aiMessages');
+        const el = document.createElement('div');
+        el.className = 'ai-msg bot';
+        el.innerHTML = `<div class="ai-msg-avatar"><i class="bi bi-robot" style="font-size:0.75rem;"></i></div>
+            <div class="ai-msg-bubble">${formatAiText(text)}</div>`;
+        box.appendChild(el);
+        scrollAiToBottom();
+    }
+
+    function showTyping() {
+        const box = document.getElementById('aiMessages');
+        const el = document.createElement('div');
+        el.className = 'ai-msg bot'; el.id = 'aiTyping';
+        el.innerHTML = `<div class="ai-msg-avatar"><i class="bi bi-robot" style="font-size:0.75rem;"></i></div>
+            <div class="ai-typing"><span></span><span></span><span></span></div>`;
+        box.appendChild(el);
+        scrollAiToBottom();
+    }
+    function removeTyping() { document.getElementById('aiTyping')?.remove(); }
+
+    function hideQuickBtns() {
+        const q = document.getElementById('aiQuickBtns');
+        if (q) { q.style.opacity = '0'; q.style.height = '0'; q.style.overflow = 'hidden'; q.style.padding = '0'; }
+    }
+
+    function scrollAiToBottom() {
+        const box = document.getElementById('aiMessages');
+        if (box) setTimeout(() => { box.scrollTop = box.scrollHeight; }, 60);
+    }
+
+    function escapeHtml(s) {
+        if (!s) return '';
+        return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+                .replace(/"/g,'&quot;').replace(/'/g,'&#039;');
+    }
+
+    // 将 Markdown 转成可读 HTML（支持加粗、列表、代码、分隔线）
+    function formatAiText(raw) {
+        let s = raw
+            .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+            .replace(/---/g, '<hr style="border:none;border-top:1px solid #e9ecef;margin:6px 0;">')
+            .replace(/\*\*(.+?)\*\*/gs, '<strong>$1</strong>')
+            .replace(/\*(.+?)\*/gs, '<em>$1</em>')
+            .replace(/`([^`]+)`/g, '<code style="background:#f1f3f5;padding:1px 5px;border-radius:3px;font-size:0.82rem;">$1</code>');
+
+        // 处理有序列表
+        s = s.replace(/((?:^\d+\..+$\n?)+)/gm, (block) => {
+            const items = block.trim().split('\n').map(l => `<li>${l.replace(/^\d+\.\s*/, '')}</li>`).join('');
+            return `<ol style="margin:6px 0 6px 18px;padding:0;">${items}</ol>`;
+        });
+        // 处理无序列表（- 或 •）
+        s = s.replace(/((?:^[-•]\s.+$\n?)+)/gm, (block) => {
+            const items = block.trim().split('\n').map(l => `<li>${l.replace(/^[-•]\s/, '')}</li>`).join('');
+            return `<ul style="margin:6px 0 6px 18px;padding:0;">${items}</ul>`;
+        });
+        // 换行
+        s = s.replace(/\n/g, '<br>');
+        return s;
+    }
+
+    function sendQuick(text) {
+        document.getElementById('aiInput').value = text;
+        sendAiMessage();
+    }
+
+    async function sendAiMessage() {
+        const input = document.getElementById('aiInput');
+        const msg = input.value.trim();
+        if (!msg) return;
+
+        const sendBtn = document.getElementById('aiSendBtn');
+        sendBtn.disabled = true;
+        input.value = '';
+        input.style.height = 'auto';
+
+        appendUserMessage(msg);
+        showTyping();
+
+        try {
+            const resp = await fetch('/api/ai/chat', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    message: msg,
+                    history: aiHistory,
+                    page: window.location.pathname  // 传当前页面给 AI
+                })
+            });
+            const data = await resp.json();
+            removeTyping();
+            if (resp.ok) {
+                appendBotMessage(data.reply);
+                aiHistory.push({ role: 'user', content: msg });
+                aiHistory.push({ role: 'assistant', content: data.reply });
+                if (aiHistory.length > 24) aiHistory = aiHistory.slice(-24);
+            } else {
+                appendBotMessage('😅 遇到点问题：' + (data.error || '请稍后重试'));
+            }
+        } catch(e) {
+            removeTyping();
+            appendBotMessage('网络有点问题，请检查网络连接后重试 🙏');
+        } finally {
+            sendBtn.disabled = false;
+            input.focus();
+        }
+    }
+    </script>
+    {% endif %}
+</body>
+</html>

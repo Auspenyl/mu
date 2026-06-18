@@ -1,0 +1,390 @@
+{% extends "base.html" %}
+
+{% block title %}服务中心 - Smart Rental{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center">
+        <h2>服务中心</h2>
+        <div>
+            {% if current_user.role == 'admin' %}
+                <button id="change-listing" class="btn btn-outline-secondary btn-sm">{% if listing %}切换房源{% else %}按房源筛选{% endif %}</button>
+            {% else %}
+                <button id="change-listing" class="btn btn-outline-secondary btn-sm">更换房源</button>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if listing %}
+        <div class="card mt-3 mb-4">
+            <div class="card-body">
+                <h5 class="card-title">{{ listing.title or '未命名房源' }}</h5>
+                <p class="card-text text-muted mb-0">{{ listing.address or '' }}</p>
+            </div>
+        </div>
+    {% elif current_user.role == 'admin' %}
+        <div class="alert alert-info mt-3">
+            显示全部房源的所有报修和投诉记录。<button id="filter-by-listing" class="btn btn-sm btn-outline-info">按房源筛选</button>
+        </div>
+    {% endif %}
+
+    <div class="row">
+        <div class="col-md-6">
+                {% if current_user.role == 'tenant' %}
+                <h4>新建报修</h4>
+                <div class="card mb-3">
+                    <div class="card-body">
+                        <div class="mb-2">
+                            <label class="form-label" for="new-maint-category">分类</label>
+                            <select id="new-maint-category" class="form-select">
+                                <option value="水电">水电</option>
+                                <option value="门窗">门窗</option>
+                                <option value="家具">家具</option>
+                                <option value="其他">其他</option>
+                            </select>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label" for="new-maint-desc">内容</label>
+                            <textarea id="new-maint-desc" class="form-control" rows="3"></textarea>
+                        </div>
+                        <button id="create-maint" class="btn btn-primary">提交报修</button>
+                    </div>
+                </div>
+                {% endif %}
+
+                <h4>报修记录</h4>
+            {% if maintenance_requests %}
+                {% for req in maintenance_requests %}
+                <div class="card mb-2">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between">
+                            <div>
+                                <strong>{{ req.category or '未分类' }}</strong>
+                                <div class="text-muted small">{{ req.description or '' }}</div>
+                                {% if req.history %}
+                                <div class="text-muted small mt-1">最近记录: {{ req.history[-1].action }} - {{ req.history[-1].note or '' }}</div>
+                                {% endif %}
+                            </div>
+                            <div class="text-end">
+                                <div class="badge bg-info">{{ {'pending':'待处理','in_progress':'处理中','completed':'已完成','cancelled':'已撤销'}.get(req.status, req.status) }}</div>
+                                <div class="text-muted small">{{ req.created_at.strftime('%Y-%m-%d %H:%M') if req.created_at else '' }}</div>
+                            </div>
+                        </div>
+                        <div class="mt-2 d-flex justify-content-end">
+                            {% if current_user.role == 'tenant' and req.tenant_id == current_user.id and req.status not in ['cancelled','completed'] %}
+                                <button class="btn btn-sm btn-outline-danger me-2 btn-cancel-maint" data-id="{{ req.id }}">撤销</button>
+                            {% endif %}
+                            {% if current_user.role == 'landlord' and listing and listing.landlord_id == current_user.id and req.status not in ['cancelled','completed'] %}
+                                <button class="btn btn-sm btn-outline-secondary me-2 btn-open-reply" data-id="{{ req.id }}">回复/处理</button>
+                            {% endif %}
+                            {% if current_user.role == 'admin' %}
+                                <button class="btn btn-sm btn-outline-warning btn-admin-edit-maint" data-id="{{ req.id }}">管理员编辑</button>
+                            {% endif %}
+                            <button class="btn btn-sm btn-outline-secondary ms-2 btn-show-history" data-id="{{ req.id }}" data-kind="maint">查看历史</button>
+                        </div>
+                        {% if current_user.role in ['landlord','admin'] and (current_user.role=='admin' or (listing and listing.landlord_id==current_user.id)) %}
+                        <div class="mt-2 reply-area d-none" id="reply-area-{{ req.id }}">
+                            <textarea class="form-control mb-2 reply-note" rows="2"></textarea>
+                            <div class="d-flex gap-2">
+                                <button class="btn btn-sm btn-primary btn-reply-act" data-id="{{ req.id }}" data-action="completed">标记已完成</button>
+                            </div>
+                        </div>
+                        {% endif %}
+                        <div id="history-maint-{{ req.id }}" class="mt-2 d-none">
+                            <div class="card card-body bg-light small">
+                                {% if req.history %}
+                                    {% for h in req.history|sort(attribute='created_at', reverse=true) %}
+                                        {% set role_label = '用户' %}
+                                        {% if h.user and h.user.role == 'landlord' %}{% set role_label = '房东' %}{% endif %}
+                                        {% if h.user and h.user.role == 'admin' %}{% set role_label = '管理员' %}{% endif %}
+                                        <div class="mb-1">[{{ h.created_at.strftime('%Y-%m-%d %H:%M') if h.created_at else '' }}] <strong>{{ {'created':'创建','cancelled':'撤销','in_progress':'标记处理中','completed':'完成','commented':'备注','admin_update':'管理员操作'}.get(h.action, h.action) }}</strong> — {{ h.note or '' }} <span class="text-muted">by {{ role_label }} {{ h.user.name if h.user else h.user_id }}</span></div>
+                                    {% endfor %}
+                                {% else %}
+                                    <div class="text-muted">无处理历史</div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <p class="text-muted">暂无报修记录</p>
+            {% endif %}
+        </div>
+
+        <div class="col-md-6">
+            {% if current_user.role == 'tenant' %}
+            <h4>新建投诉</h4>
+            <div class="card mb-3">
+                <div class="card-body">
+                    <div class="mb-2">
+                        <label class="form-label" for="new-comp-type">类型</label>
+                        <select id="new-comp-type" class="form-select">
+                            <option value="房东服务">房东服务</option>
+                            <option value="邻里纠纷">邻里纠纷</option>
+                            <option value="其他">其他</option>
+                        </select>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label" for="new-comp-desc">内容</label>
+                        <textarea id="new-comp-desc" class="form-control" rows="3"></textarea>
+                    </div>
+                    <button id="create-comp" class="btn btn-primary">提交投诉</button>
+                </div>
+            </div>
+            {% endif %}
+
+            <h4>投诉记录</h4>
+            {% if complaints %}
+                {% for comp in complaints %}
+                <div class="card mb-2">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between">
+                            <div>
+                                <strong>{{ comp.complaint_type or '未分类' }}</strong>
+                                <div class="text-muted small">{{ comp.description or '' }}</div>
+                                {% if comp.history %}
+                                <div class="text-muted small mt-1">最近记录: {{ comp.history[-1].action }} - {{ comp.history[-1].note or '' }}</div>
+                                {% endif %}
+                            </div>
+                            <div class="text-end">
+                                <div class="badge bg-warning">{{ {'pending':'待处理','processing':'处理中','resolved':'已解决','cancelled':'已撤销'}.get(comp.status, comp.status) }}</div>
+                                <div class="text-muted small">{{ comp.created_at.strftime('%Y-%m-%d %H:%M') if comp.created_at else '' }}</div>
+                            </div>
+                        </div>
+                        <div class="mt-2 d-flex justify-content-end">
+                            {% if current_user.role == 'tenant' and comp.tenant_id == current_user.id and comp.status not in ['resolved','cancelled'] %}
+                                <button class="btn btn-sm btn-outline-danger me-2 btn-cancel-comp" data-id="{{ comp.id }}">撤销</button>
+                            {% endif %}
+                            {% if current_user.role == 'admin' %}
+                                <button class="btn btn-sm btn-outline-warning btn-admin-edit-comp" data-id="{{ comp.id }}">管理员处理</button>
+                            {% endif %}
+                            <button class="btn btn-sm btn-outline-secondary ms-2 btn-show-history" data-id="{{ comp.id }}" data-kind="comp">查看历史</button>
+                        </div>
+                    </div>
+                    <div id="history-comp-{{ comp.id }}" class="mt-2 d-none">
+                        <div class="card card-body bg-light small">
+                            {% if comp.history %}
+                                {% for h in comp.history|sort(attribute='created_at', reverse=true) %}
+                                    {% set role_label = '用户' %}
+                                    {% if h.user and h.user.role == 'landlord' %}{% set role_label = '房东' %}{% endif %}
+                                    {% if h.user and h.user.role == 'admin' %}{% set role_label = '管理员' %}{% endif %}
+                                    <div class="mb-1">[{{ h.created_at.strftime('%Y-%m-%d %H:%M') if h.created_at else '' }}] <strong>{{ {'created':'创建','cancelled':'撤销','processing':'处理中','resolved':'已解决','commented':'备注','admin_update':'管理员操作'}.get(h.action, h.action) }}</strong> — {{ h.note or '' }} <span class="text-muted">by {{ role_label }} {{ h.user.name if h.user else h.user_id }}</span></div>
+                                {% endfor %}
+                            {% else %}
+                                <div class="text-muted">无处理历史</div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <p class="text-muted">暂无投诉记录</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <script>
+    // 服务 API URL 模板（包含 blueprint 前缀）
+    const URL_CANCEL_MAINT = "{{ url_for('services.cancel_maintenance', req_id=0) }}"; // .../maintenance/0/cancel
+    const URL_CANCEL_COMP = "{{ url_for('services.cancel_complaint', comp_id=0) }}"; // .../complaints/0/cancel
+    const URL_UPDATE_COMP = "{{ url_for('services.admin_update_complaint', comp_id=0) }}"; // .../complaints/0/update
+    const URL_REPLY_MAINT = "{{ url_for('services.reply_maintenance', req_id=0) }}"; // .../maintenance/0/reply
+
+    function performServiceAction(kind, id, note, status){
+        let url = '';
+        let payload = {note: note};
+        if(kind === 'maint-cancel') {
+            url = URL_CANCEL_MAINT;
+        } else if(kind === 'comp-cancel') {
+            url = URL_CANCEL_COMP;
+        } else if(kind === 'admin-comp') {
+            url = URL_UPDATE_COMP;
+            payload = {status: status, note: note};
+        } else if(kind === 'admin-maint') {
+            url = URL_REPLY_MAINT;
+            payload = {action: status || 'completed', note: note};
+        }
+        if(!url) return;
+        fetch(url.replace('/0/', `/${id}/`), {
+            method:'POST',
+            headers:{'Content-Type':'application/json'},
+            body: JSON.stringify(payload)
+        }).then(r=>r.json()).then(j=>{ if(j.success) globalThis.location.reload(); else alert(j.error||'失败') });
+    }
+    
+    let useModal = false;
+    let bsModal = null;
+    
+    document.addEventListener('DOMContentLoaded', function(){
+        function setModalStatusOptions(kind, showStatus){
+            const statusRow = document.getElementById('modal-status-row');
+            const statusSelect = document.getElementById('modal-status');
+            if(!showStatus){
+                statusRow.style.display = 'none';
+                statusSelect.innerHTML = '';
+                return;
+            }
+            statusRow.style.display = 'block';
+            const options = kind === 'admin-comp'
+                ? [['processing','处理中'],['resolved','已解决'],['cancelled','已撤销']]
+                : [['completed','已完成']];
+            statusSelect.innerHTML = options.map(([value, text]) => `<option value="${value}">${text}</option>`).join('');
+        }
+
+        // 初始化 Bootstrap modal
+        try{
+            if(globalThis.bootstrap && globalThis.bootstrap.Modal){
+                const actionModal = document.createElement('div');
+                actionModal.innerHTML = `
+                <div class="modal fade" id="actionModal" tabindex="-1">
+                  <div class="modal-dialog">
+                    <div class="modal-content">
+                      <div class="modal-header">
+                        <h5 class="modal-title" id="actionModalLabel">操作</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                      </div>
+                      <div class="modal-body">
+                        <div class="mb-2" id="modal-status-row" style="display:none;">
+                            <label class="form-label">状态</label>
+                            <select id="modal-status" class="form-select">
+                            </select>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label">备注 / 理由</label>
+                            <textarea id="modal-note" class="form-control" rows="3"></textarea>
+                        </div>
+                        <input type="hidden" id="modal-target-id" />
+                        <input type="hidden" id="modal-target-kind" />
+                        <input type="hidden" id="modal-action-type" />
+                      </div>
+                      <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                        <button type="button" class="btn btn-primary" id="modal-confirm">确定</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>`;
+                document.body.appendChild(actionModal);
+                bsModal = new globalThis.bootstrap.Modal(document.getElementById('actionModal'));
+                useModal = true;
+                console.log('Modal initialized successfully');
+
+                // 模态框确定按钮事件处理
+                document.getElementById('modal-confirm').addEventListener('click', function(){
+                    const id = document.getElementById('modal-target-id').value;
+                    const kind = document.getElementById('modal-target-kind').value;
+                    const note = document.getElementById('modal-note').value.trim();
+                    const status = document.getElementById('modal-status').value.trim();
+                    if(!note){ alert('请输入处理内容'); return; }
+                    if(kind === 'admin-maint' && !status){ alert('请选择状态'); return; }
+                    bsModal.hide();
+                    performServiceAction(kind, id, note, status);
+                });
+            }
+        }catch(e){
+            useModal = false;
+            console.warn('Bootstrap modal not available, falling back to prompt', e);
+        }
+        
+        // 绑定所有事件
+        document.getElementById('change-listing')?.addEventListener('click', function(){
+            globalThis.location = "{{ url_for('services.select_listing') }}";
+        });
+        
+        // 创建报修
+        document.getElementById('create-maint')?.addEventListener('click', function(){
+            const category = document.getElementById('new-maint-category').value;
+            const desc = document.getElementById('new-maint-desc').value.trim();
+            if(!desc){ alert('请输入报修内容'); return; }
+            fetch("{{ url_for('services.create_maintenance') }}", {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({category:category, description:desc})}).then(r=>r.json()).then(j=>{ if(j.message){ location.reload(); } else { alert(j.error || '提交失败'); } })
+        });
+
+        // 创建投诉
+        document.getElementById('create-comp')?.addEventListener('click', function(){
+            const type = document.getElementById('new-comp-type').value;
+            const desc = document.getElementById('new-comp-desc').value.trim();
+            if(!desc){ alert('请输入投诉内容'); return; }
+            fetch("{{ url_for('services.create_complaint') }}", {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({complaint_type:type, description:desc})}).then(r=>r.json()).then(j=>{ if(j.message){ location.reload(); } else { alert(j.error || '提交失败'); } })
+        });
+        
+        function openModalOrPrompt(kind, id, actionType, showStatus){
+            const isCancel = actionType === 'cancel';
+            const modalKind = isCancel ? `${kind}-cancel` : kind;
+            if(useModal && bsModal){
+                document.getElementById('modal-target-id').value = id;
+                document.getElementById('modal-target-kind').value = modalKind;
+                document.getElementById('modal-action-type').value = actionType;
+                document.getElementById('modal-note').value = '';
+                setModalStatusOptions(kind, showStatus);
+                document.getElementById('actionModalLabel').innerText = isCancel ? '确认撤销' : '处理记录';
+                bsModal.show();
+                return;
+            }
+            const note = prompt('请输入处理内容（必填）：');
+            if(note === null || !note.trim()) return;
+            const cleanNote = note.trim();
+            if(kind === 'admin-comp'){
+                const status = prompt('请选择状态：processing / resolved / cancelled');
+                if(status === null || !status.trim()) return;
+                performServiceAction('admin-comp', id, cleanNote, status.trim());
+                return;
+            }
+            if(kind === 'admin-maint'){
+                performServiceAction('admin-maint', id, cleanNote, 'completed');
+                return;
+            }
+            performServiceAction(modalKind, id, cleanNote);
+        }
+        
+        // 撤销报修
+        document.querySelectorAll('.btn-cancel-maint').forEach(btn=> btn.addEventListener('click', function(){
+            const id = this.dataset.id; openModalOrPrompt('maint', id, 'cancel', false);
+        }));
+        // 撤销投诉
+        document.querySelectorAll('.btn-cancel-comp').forEach(btn=> btn.addEventListener('click', function(){
+            const id = this.dataset.id; openModalOrPrompt('comp', id, 'cancel', false);
+        }));
+
+        // 管理员处理投诉
+        document.querySelectorAll('.btn-admin-edit-comp').forEach(btn=> btn.addEventListener('click', function(){
+            const id = this.dataset.id; openModalOrPrompt('admin-comp', id, 'admin-update', true);
+        }));
+
+        // 管理员编辑报修
+        document.querySelectorAll('.btn-admin-edit-maint').forEach(btn=> btn.addEventListener('click', function(){
+            const id = this.dataset.id; openModalOrPrompt('admin-maint', id, 'admin-update', true);
+        }));
+
+        // 打开回复区域
+        document.querySelectorAll('.btn-open-reply').forEach(btn=> btn.addEventListener('click', function(){
+            const id = this.dataset.id; document.getElementById('reply-area-'+id).classList.toggle('d-none');
+        }));
+
+        // 房东/管理员回复/处理
+        document.querySelectorAll('.btn-reply-act').forEach(btn=> btn.addEventListener('click', function(){
+            const id = this.dataset.id; const action = this.dataset.action; const noteInput = document.querySelector('#reply-area-'+id+' .reply-note'); const note = noteInput.value.trim();
+            if(!note){ alert('请输入处理内容'); noteInput.focus(); return; }
+            const url = URL_REPLY_MAINT.replace('/0/', `/${id}/`);
+            fetch(url, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({action: action, note: note})}).then(r=>r.json()).then(j=>{ if(j.success) location.reload(); else alert(j.error||'失败') })
+        }));
+
+        // 查看历史
+        document.querySelectorAll('.btn-show-history').forEach(btn=> btn.addEventListener('click', function(){
+            const id = this.dataset.id; const kind = this.dataset.kind || 'maint';
+            let el = null;
+            if(kind === 'comp') el = document.getElementById('history-comp-'+id);
+            else if(kind === 'maint') el = document.getElementById('history-maint-'+id);
+            else el = document.getElementById('history-'+id);
+            if(el) el.classList.toggle('d-none');
+        }));
+
+        // 管理员按房源筛选按钮
+        document.getElementById('filter-by-listing')?.addEventListener('click', function(){
+            globalThis.location = "{{ url_for('services.select_listing') }}";
+        });
+    });
+            </script>
+    
+</div>
+{% endblock %}

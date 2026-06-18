@@ -1,0 +1,347 @@
+{% extends "base.html" %}
+
+{% block title %}服务中心 - 报修与投诉{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <h2 class="fw-bold mb-4">服务中心</h2>
+    
+    {% if listing %}
+    <div class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-body p-4">
+            <div class="d-flex align-items-center">
+                <img src="{{ listing.images[0] if listing.images else 'https://coresg-normal.trae.ai/api/v1/text-to-image?prompt=modern%20apartment%20exterior&image_size=square' }}" 
+                     class="rounded-3 me-4" style="width: 120px; height: 120px; object-fit: cover;">
+                <div class="flex-grow-1">
+                    <h5 class="fw-bold mb-1">{{ listing.title }}</h5>
+                    <p class="text-muted mb-1"><i class="bi bi-geo-alt me-1"></i>{{ listing.address }}</p>
+                    <p class="text-danger fw-bold mb-0">¥{{ "%.2f"|format(listing.rent) }} /月</p>
+                </div>
+                <button class="btn btn-outline-primary rounded-pill" onclick="switchListing()">
+                    切换房源
+                </button>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+    
+    <div class="row">
+        <!-- 侧边导航 -->
+        <div class="col-md-3 mb-4">
+            <div class="list-group rounded-4 shadow-sm">
+                <button class="list-group-item list-group-item-action active" id="tab-maintenance" onclick="switchTab('maintenance')">
+                    <i class="bi bi-tools me-2"></i>报修记录
+                </button>
+                <button class="list-group-item list-group-item-action" id="tab-complaints" onclick="switchTab('complaints')">
+                    <i class="bi bi-exclamation-triangle me-2"></i>投诉举报
+                </button>
+            </div>
+        </div>
+        
+        <!-- 主要内容 -->
+        <div class="col-md-9">
+            <!-- 报修面板 -->
+            <div id="panel-maintenance" class="card border-0 shadow-sm rounded-4">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <h4 class="fw-bold mb-0"><i class="bi bi-tools me-2"></i>报修记录</h4>
+                        {% if current_user.role == 'tenant' and listing %}
+                        <button class="btn btn-primary rounded-pill" data-bs-toggle="modal" data-bs-target="#newMaintenanceModal">
+                            <i class="bi bi-plus me-1"></i>新建报修
+                        </button>
+                        {% endif %}
+                    </div>
+                    <div id="maintenanceList">
+                        <p class="text-muted">加载中...</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 投诉面板 -->
+            <div id="panel-complaints" class="card border-0 shadow-sm rounded-4 d-none">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <h4 class="fw-bold mb-0"><i class="bi bi-exclamation-triangle me-2"></i>投诉记录</h4>
+                        {% if current_user.role == 'tenant' and listing %}
+                        <button class="btn btn-primary rounded-pill" data-bs-toggle="modal" data-bs-target="#newComplaintModal">
+                            <i class="bi bi-plus me-1"></i>我要投诉
+                        </button>
+                        {% endif %}
+                    </div>
+                    <div id="complaintsList">
+                        <p class="text-muted">加载中...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 新建报修 Modal -->
+<div class="modal fade" id="newMaintenanceModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content rounded-4">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title fw-bold">提交报修</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="maintenanceForm">
+                    {% if listing %}
+                    <div class="mb-3">
+                        <label class="form-label text-muted">房源</label>
+                        <input type="text" class="form-control" value="{{ listing.title }}" readonly>
+                        <input type="hidden" id="mListingId" value="{{ listing.id }}">
+                    </div>
+                    {% else %}
+                    <div class="mb-3">
+                        <label class="form-label text-muted">房源ID</label>
+                        <input type="number" class="form-control" id="mListingId" required placeholder="请输入您的房源ID">
+                    </div>
+                    {% endif %}
+                    <div class="mb-3">
+                        <label class="form-label text-muted">报修类别</label>
+                        <select class="form-select" id="mCategory" required>
+                            <option value="">请选择报修类别</option>
+                            <option value="水电维修">水电维修</option>
+                            <option value="家电故障">家电故障</option>
+                            <option value="门窗维修">门窗维修</option>
+                            <option value="墙面地面">墙面地面</option>
+                            <option value="厨卫问题">厨卫问题</option>
+                            <option value="空调制冷">空调制冷</option>
+                            <option value="供暖问题">供暖问题</option>
+                            <option value="网络故障">网络故障</option>
+                            <option value="其他问题">其他问题</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label text-muted">问题描述</label>
+                        <textarea class="form-control" id="mDescription" rows="4" required placeholder="请详细描述需要维修的问题..."></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100 rounded-pill">提交申请</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 新建投诉 Modal -->
+<div class="modal fade" id="newComplaintModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content rounded-4">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title fw-bold">提交投诉</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="complaintForm">
+                    {% if listing %}
+                    <div class="mb-3">
+                        <label class="form-label text-muted">房源</label>
+                        <input type="text" class="form-control" value="{{ listing.title }}" readonly>
+                        <input type="hidden" id="cListingId" value="{{ listing.id }}">
+                    </div>
+                    {% if listing.landlord %}
+                    <div class="mb-3">
+                        <label class="form-label text-muted">房东</label>
+                        <input type="text" class="form-control" value="{{ listing.landlord.real_name or listing.landlord.username }}" readonly>
+                        <input type="hidden" id="cLandlordId" value="{{ listing.landlord.id }}">
+                    </div>
+                    {% endif %}
+                    {% endif %}
+                    <div class="mb-3">
+                        <label class="form-label text-muted">投诉类型</label>
+                        <select class="form-select" id="cType" required>
+                            <option value="landlord">投诉房东</option>
+                            <option value="property">房屋问题</option>
+                            <option value="other">其他问题</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label text-muted">投诉内容</label>
+                        <textarea class="form-control" id="cDescription" rows="4" required placeholder="请详细描述投诉内容..."></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100 rounded-pill">提交投诉</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let currentTab = 'maintenance';
+
+function switchListing() {
+    fetch('/api/services/page/clear-selection', {
+        method: 'POST'
+    }).then(() => {
+        window.location.href = '/api/services/page';
+    });
+}
+
+function switchTab(tab) {
+    currentTab = tab;
+    document.getElementById('tab-maintenance').classList.remove('active');
+    document.getElementById('tab-complaints').classList.remove('active');
+    document.getElementById('panel-maintenance').classList.add('d-none');
+    document.getElementById('panel-complaints').classList.add('d-none');
+    
+    document.getElementById('tab-' + tab).classList.add('active');
+    document.getElementById('panel-' + tab).classList.remove('d-none');
+    
+    if(tab === 'maintenance') loadMaintenance();
+    else loadComplaints();
+}
+
+function getStatusBadge(status) {
+    const statusMap = {
+        'pending': '<span class="badge bg-warning text-dark">待处理</span>',
+        'in_progress': '<span class="badge bg-info text-dark">处理中</span>',
+        'processing': '<span class="badge bg-info text-dark">处理中</span>',
+        'completed': '<span class="badge bg-success">已完成</span>',
+        'resolved': '<span class="badge bg-success">已解决</span>'
+    };
+    return statusMap[status] || '<span class="badge bg-secondary">' + status + '</span>';
+}
+
+function loadMaintenance() {
+    console.log('Loading maintenance...');
+    fetch('/api/services/maintenance')
+        .then(res => {
+            console.log('Maintenance response status:', res.status);
+            return res.json();
+        })
+        .then(data => {
+            console.log('Maintenance data:', data);
+            const list = document.getElementById('maintenanceList');
+            if(!data || !data.requests || data.requests.length === 0) {
+                list.innerHTML = '<p class="text-muted text-center py-4">暂无报修记录</p>';
+                return;
+            }
+            list.innerHTML = data.requests.map(r => `
+                <div class="card border-0 shadow-sm mb-3">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <div>
+                                <h6 class="fw-bold mb-1">${r.listing_title}</h6>
+                                <small class="text-muted">${r.tenant_name}</small>
+                            </div>
+                            ${getStatusBadge(r.status)}
+                        </div>
+                        <span class="badge bg-secondary me-2 mb-2">${r.category}</span>
+                        <p class="mb-2 text-secondary">${r.description}</p>
+                        <small class="text-muted">提交时间: ${r.created_at}</small>
+                    </div>
+                </div>
+            `).join('');
+        })
+        .catch(err => {
+            console.error('Error loading maintenance:', err);
+            document.getElementById('maintenanceList').innerHTML = '<p class="text-muted text-center py-4">加载失败: ' + err.message + '</p>';
+        });
+}
+
+function loadComplaints() {
+    console.log('Loading complaints...');
+    fetch('/api/services/complaints')
+        .then(res => {
+            console.log('Complaints response status:', res.status);
+            return res.json();
+        })
+        .then(data => {
+            console.log('Complaints data:', data);
+            const list = document.getElementById('complaintsList');
+            if(!data || !data.complaints || data.complaints.length === 0) {
+                list.innerHTML = '<p class="text-muted text-center py-4">暂无投诉记录</p>';
+                return;
+            }
+            list.innerHTML = data.complaints.map(c => `
+                <div class="card border-0 shadow-sm mb-3">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <div>
+                                <h6 class="fw-bold mb-1">${c.listing_title} ${c.type}</h6>
+                                <small class="text-muted">${c.tenant_name}</small>
+                            </div>
+                            ${getStatusBadge(c.status)}
+                        </div>
+                        <p class="mb-2 text-secondary">${c.description}</p>
+                        <small class="text-muted">提交时间: ${c.created_at}</small>
+                    </div>
+                </div>
+            `).join('');
+        })
+        .catch(err => {
+            console.error('Error loading complaints:', err);
+            document.getElementById('complaintsList').innerHTML = '<p class="text-muted text-center py-4">加载失败: ' + err.message + '</p>';
+        });
+}
+
+document.getElementById('maintenanceForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    fetch('/api/services/maintenance', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+            listing_id: document.getElementById('mListingId').value,
+            category: document.getElementById('mCategory').value,
+            description: document.getElementById('mDescription').value
+        })
+    })
+    .then(res => res.json())
+    .then(data => {
+        if(data.message) {
+            alert('提交成功');
+            bootstrap.Modal.getInstance(document.getElementById('newMaintenanceModal')).hide();
+            document.getElementById('maintenanceForm').reset();
+            loadMaintenance();
+        } else {
+            alert(data.error || '提交失败');
+        }
+    })
+    .catch(err => {
+        console.error(err);
+        alert('提交失败');
+    });
+});
+
+document.getElementById('complaintForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    const complaintType = document.getElementById('cType').value;
+    const targetId = complaintType === 'landlord' && document.getElementById('cLandlordId') 
+        ? document.getElementById('cLandlordId').value 
+        : null;
+    const listingId = document.getElementById('cListingId') ? document.getElementById('cListingId').value : null;
+    
+    fetch('/api/services/complaints', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+            complaint_type: complaintType,
+            listing_id: listingId,
+            target_id: targetId,
+            description: document.getElementById('cDescription').value
+        })
+    })
+    .then(res => res.json())
+    .then(data => {
+        if(data.message) {
+            alert('提交成功');
+            bootstrap.Modal.getInstance(document.getElementById('newComplaintModal')).hide();
+            document.getElementById('complaintForm').reset();
+            loadComplaints();
+        } else {
+            alert(data.error || '提交失败');
+        }
+    })
+    .catch(err => {
+        console.error(err);
+        alert('提交失败');
+    });
+});
+
+// 初始化加载
+document.addEventListener('DOMContentLoaded', loadMaintenance);
+</script>
+
+{% endblock %}

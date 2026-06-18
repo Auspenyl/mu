@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+
+{% block title %}选择房源 - 服务中心{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    {% if current_user.role == 'admin' %}
+        <h2>选择房源进行筛选（或查看全部）</h2>
+    {% else %}
+        <h2>请选择要管理的房源</h2>
+    {% endif %}
+    
+    {% if current_user.role == 'admin' %}
+    <div class="mb-3">
+        <button id="view-all" class="btn btn-info">查看全部记录</button>
+    </div>
+    {% endif %}
+    
+    {% if listings %}
+    <div class="row">
+        {% for l in listings %}
+        <div class="col-md-6">
+            <div class="card mb-3">
+                <div class="card-body">
+                    <h5 class="card-title">{{ l.title or '未命名房源' }}</h5>
+                    <p class="card-text">{{ l.address or '' }}</p>
+                    <button class="btn btn-primary btn-select" data-id="{{ l.id }}">{% if current_user.role == 'admin' %}按此房源筛选{% else %}选择并进入服务中心{% endif %}</button>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+        <div class="alert alert-secondary">没有可选择的房源。</div>
+    {% endif %}
+    <a href="/" class="btn btn-link mt-2">返回首页</a>
+</div>
+
+<script>
+document.addEventListener('click', function(e){
+    if(e.target.classList.contains('btn-select')){
+        const id = e.target.dataset.id;
+        fetch(window.location.pathname, {
+            method: 'POST',
+            headers: {'Content-Type':'application/json'},
+            body: JSON.stringify({listing_id: id})
+        }).then(r=>r.json()).then(j=>{
+            if(j.success && j.redirect){
+                window.location = j.redirect;
+            } else if(j.error){
+                alert(j.error);
+            }
+        })
+    }
+});
+
+{% if current_user.role == 'admin' %}
+document.getElementById('view-all')?.addEventListener('click', function(){
+    fetch(window.location.pathname, {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({listing_id: null})
+    }).then(r=>r.json()).then(j=>{
+        if(j.success && j.redirect){
+            window.location = j.redirect;
+        }
+    })
+});
+{% endif %}
+</script>
+
+{% endblock %}

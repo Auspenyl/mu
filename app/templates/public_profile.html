@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+
+{% block title %}{{ profile_user.username }} 的主页 - Smart Rental{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <!-- 左侧：用户信息 -->
+        <div class="col-md-4 mb-4">
+            <div class="card shadow-sm text-center">
+                <div class="card-body">
+                    {% if profile_user.avatar %}
+                        <img src="{{ profile_user.avatar }}" alt="头像" class="rounded-circle mb-3" style="width: 120px; height: 120px; object-fit: cover;">
+                    {% else %}
+                        <div class="rounded-circle bg-secondary text-white d-inline-flex align-items-center justify-content-center mb-3" style="width: 120px; height: 120px; font-size: 48px;">
+                            {{ profile_user.username[0]|upper }}
+                        </div>
+                    {% endif %}
+                    
+                    <h4 class="card-title">{{ profile_user.username }}</h4>
+                    <p class="text-muted mb-1"><small>用户ID: {{ profile_user.public_id }}</small></p>
+                    <p class="text-muted mb-1">
+                        {% if profile_user.role == 'admin' %}
+                            <span class="badge bg-danger">管理员</span>
+                        {% elif profile_user.role == 'landlord' %}
+                            <span class="badge bg-primary">房东</span>
+                        {% else %}
+                            <span class="badge bg-info text-dark">租客</span>
+                        {% endif %}
+                    </p>
+                    <p class="text-muted"><small>加入时间: {{ profile_user.created_at.strftime('%Y-%m-%d') }}</small></p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 右侧：活动记录 -->
+        <div class="col-md-8">
+            {% if profile_user.role == 'landlord' and listings %}
+            <!-- 房东房源展示 -->
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">发布的房源</h5>
+                </div>
+                <div class="list-group list-group-flush">
+                    {% for listing in listings %}
+                    <a href="{{ url_for('listings.listing_detail_page', id=listing.id) }}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="mb-1">{{ listing.title }}</h6>
+                            <small class="text-muted">房源ID：{{ listing.public_id }} · {{ listing.district }} | {{ listing.price }} 元/月</small>
+                        </div>
+                        <span class="badge bg-{{ 'success' if listing.status == 'available' else 'secondary' }} rounded-pill">
+                            {{ '可租' if listing.status == 'available' else '已下架' }}
+                        </span>
+                    </a>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- 发布的帖子 -->
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0">社区动态</h5>
+                </div>
+                {% if posts %}
+                <div class="list-group list-group-flush">
+                    {% for post in posts %}
+                    <a href="{{ url_for('community.post_detail', post_id=post.id) }}" class="list-group-item list-group-item-action flex-column align-items-start">
+                        <div class="d-flex w-100 justify-content-between">
+                            <h6 class="mb-1 text-primary">{{ post.title }}</h6>
+                            <small class="text-muted">{{ post.created_at.strftime('%Y-%m-%d %H:%M') }}</small>
+                        </div>
+                        <p class="mb-1 text-muted text-truncate" style="max-height: 2.5em;">{{ post.content }}</p>
+                    </a>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="card-body text-center text-muted">
+                    <p class="mb-0">该用户还没有发布过任何动态。</p>
+                </div>
+                {% endif %}
+            </div>
+
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0">房源评论区</h5>
+                </div>
+                {% if listing_comments %}
+                <div class="list-group list-group-flush">
+                    {% for review in listing_comments %}
+                    <a href="{{ url_for('listings.listing_detail_page', id=review.listing_id) }}" class="list-group-item list-group-item-action">
+                        <div class="d-flex justify-content-between">
+                            <h6 class="mb-1 text-primary">{{ review.listing_title }}</h6>
+                            <small class="text-muted">{{ review.created_at.strftime('%Y-%m-%d %H:%M') }}</small>
+                        </div>
+                        <p class="mb-1 text-muted">
+                            {% if review.reply_target_name %}
+                                <span class="badge bg-warning text-dark">回复 {{ review.reply_target_name }}</span>
+                            {% endif %}
+                            “{{ review.comment }}”
+                        </p>
+                    </a>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="card-body text-center text-muted">
+                    <p class="mb-0">该用户还没有发布过房源评论。</p>
+                </div>
+                {% endif %}
+            </div>
+
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0">交流公告评论区</h5>
+                </div>
+                {% if community_comments %}
+                <div class="list-group list-group-flush">
+                    {% for comment in community_comments %}
+                    <a href="{{ url_for('community.post_detail', post_id=comment.post_id) }}" class="list-group-item list-group-item-action">
+                        <div class="d-flex justify-content-between">
+                            <h6 class="mb-1 text-primary">{{ comment.post_title }}</h6>
+                            <small class="text-muted">{{ comment.created_at.strftime('%Y-%m-%d %H:%M') }}</small>
+                        </div>
+                        <p class="mb-1 text-muted">
+                            {% if comment.reply_target_name %}
+                                <span class="badge bg-warning text-dark">回复 {{ comment.reply_target_name }}</span>
+                            {% endif %}
+                            “{{ comment.content }}”
+                        </p>
+                    </a>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="card-body text-center text-muted">
+                    <p class="mb-0">该用户还没有发布过社区评论。</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

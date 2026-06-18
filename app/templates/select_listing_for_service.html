@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+
+{% block title %}选择房源 - 服务中心{% endblock %}
+
+{% block content %}
+<style>
+    .property-card {
+        border-radius: 16px;
+        transition: all 0.3s ease;
+        border: 2px solid transparent;
+        overflow: hidden;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+        cursor: pointer;
+    }
+    .property-card:hover {
+        transform: translateY(-10px);
+        box-shadow: 0 16px 32px rgba(0,0,0,0.15);
+        border-color: #1e40af;
+    }
+    .card-img-top {
+        height: 240px;
+        object-fit: cover;
+    }
+    .price-text {
+        font-size: 28px;
+        font-weight: bold;
+        color: #ff6b6b;
+    }
+</style>
+
+<div class="container py-5">
+    <div class="text-center mb-5">
+        <h2 class="fw-bold mb-3">🏠 选择您要服务的房源</h2>
+        <p class="text-muted">请选择您正在租赁的房屋进行报修或投诉</p>
+    </div>
+
+    {% if listings %}
+    <div class="row g-4">
+        {% for item in listings %}
+        <div class="col-md-6 col-lg-4">
+            <div class="property-card h-100" onclick="selectListing({{ item.listing.id }}, {{ item.contract_id }})">
+                <img src="{{ item.listing.images[0] if item.listing.images else 'https://coresg-normal.trae.ai/api/v1/text-to-image?prompt=modern%20apartment%20exterior%20with%20blue%20sky&image_size=square_hd' }}" class="card-img-top" alt="{{ item.listing.title }}">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <span class="badge bg-primary rounded-pill">{{ item.listing.district }}</span>
+                    </div>
+                    <h5 class="fw-bold mb-2">{{ item.listing.title }}</h5>
+                    <p class="text-muted mb-2">
+                        <i class="bi bi-geo-alt me-1"></i>{{ item.listing.address }}
+                    </p>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div class="price-text">¥{{ "%.2f"|format(item.listing.rent) }}<span class="fs-6 fw-normal text-muted">/月</span></div>
+                    </div>
+                    <div class="mt-3 pt-3 border-top">
+                        <div class="d-flex justify-content-between small text-muted">
+                            <span>🏠 {{ item.listing.house_type }}</span>
+                            <span>📏 {{ item.listing.area }}㎡</span>
+                        </div>
+                    </div>
+                    <div class="mt-3">
+                        <button class="btn btn-primary w-100 rounded-pill fw-bold">
+                            选择此房源 →
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="text-center py-5">
+        <div class="card border-0 shadow-sm rounded-4 p-5">
+            <div class="display-1 mb-4">🏠</div>
+            <h4 class="fw-bold mb-3">暂无正在租赁的房屋</h4>
+            <p class="text-muted mb-4">您目前没有正在租赁的房屋，无法使用服务中心功能。</p>
+            <a href="/search" class="btn btn-primary rounded-pill px-5">
+                去找房源
+            </a>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<form id="selectForm" method="POST" action="/api/services/page" style="display: none;">
+    <input type="hidden" name="listing_id" id="listingId">
+    <input type="hidden" name="contract_id" id="contractId">
+</form>
+
+<script>
+function selectListing(listingId, contractId) {
+    document.getElementById('listingId').value = listingId;
+    document.getElementById('contractId').value = contractId;
+    document.getElementById('selectForm').submit();
+}
+</script>
+{% endblock %}

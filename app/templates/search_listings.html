@@ -1,0 +1,241 @@
+{% extends "base.html" %}
+
+{% block title %}找房源 - 乌托邦租赁{% endblock %}
+
+{% block content %}
+<style>
+    .property-card {
+        border-radius: 12px;
+        transition: all 0.3s ease;
+        border: none;
+        overflow: hidden;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+    .property-card:hover {
+        transform: translateY(-8px);
+        box-shadow: 0 12px 24px rgba(0,0,0,0.15);
+    }
+    .card-img-top {
+        height: 220px;
+        object-fit: cover;
+    }
+    .price-text {
+        font-size: 24px;
+        font-weight: bold;
+        color: #ff6b6b;
+    }
+    .btn-primary-custom {
+        background: #1e40af;
+        border: none;
+        color: #ffffff;
+        font-weight: 600;
+        border-radius: 8px;
+        padding: 10px 24px;
+    }
+    .btn-primary-custom:hover {
+        background: #1d4ed8;
+        color: white;
+    }
+</style>
+
+<div class="container py-5">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h2 class="fw-bold mb-4">🔍 筛选好房</h2>
+            <div class="card shadow-sm border-0 rounded-4">
+                <div class="card-body p-4">
+                    <form id="filterForm" class="row g-3">
+                        <div class="col-md-3">
+                            <label class="form-label text-muted">所在地区</label>
+                            <select class="form-select" id="district" name="district">
+                                <option value="">全国城市</option>
+                                <option value="上海">上海</option>
+                                <option value="北京">北京</option>
+                                <option value="深圳">深圳</option>
+                                <option value="广州">广州</option>
+                                <option value="杭州">杭州</option>
+                                <option value="武汉">武汉</option>
+                                <option value="成都">成都</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label text-muted">户型要求</label>
+                            <select class="form-select" id="house_type" name="house_type">
+                                <option value="">全部户型</option>
+                                <option value="一室一厅">一室一厅</option>
+                                <option value="两室一厅">两室一厅</option>
+                                <option value="三室两厅">三室两厅</option>
+                                <option value="三室一厅">三室一厅</option>
+                                <option value="四室两厅">四室两厅</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label text-muted">租金范围</label>
+                            <select class="form-select" id="price_range" name="price_range">
+                                <option value="">全部价格</option>
+                                <option value="0-2000">2000元以下</option>
+                                <option value="2000-4000">2000-4000元</option>
+                                <option value="4000-6000">4000-6000元</option>
+                                <option value="6000-10000">6000-10000元</option>
+                                <option value="10000-999999">10000元以上</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3 d-flex align-items-end">
+                            <button type="submit" class="btn btn-primary-custom w-100">
+                                立即筛选
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12 mb-3">
+            <h5 class="fw-bold text-secondary">为您找到以下房源 <span id="totalCount" class="badge bg-secondary">0</span></h5>
+        </div>
+    </div>
+
+    <div id="listings-container" class="row g-4">
+        <!-- 房源卡片将由 JS 渲染在此处 -->
+        <div class="col-12 text-center my-5">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">加载中...</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // 解析 URL 参数并填充到表单中
+    const urlParams = new URLSearchParams(window.location.search);
+    if(urlParams.has('district')) document.getElementById('district').value = urlParams.get('district');
+    if(urlParams.has('house_type')) document.getElementById('house_type').value = urlParams.get('house_type');
+    
+    // 价格区间的还原
+    if(urlParams.has('min_price') || urlParams.has('max_price')) {
+        const min = urlParams.get('min_price') || '0';
+        const max = urlParams.get('max_price') || '999999';
+        const val = `${min}-${max}`;
+        const select = document.getElementById('price_range');
+        Array.from(select.options).forEach(opt => {
+            if(opt.value === val || (min==='10000' && opt.value==='10000-999999')) opt.selected = true;
+        });
+    }
+
+    loadListingsFromForm();
+});
+
+document.getElementById('filterForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    loadListingsFromForm();
+});
+
+function loadListingsFromForm() {
+    const district = document.getElementById('district').value;
+    const houseType = document.getElementById('house_type').value;
+    const priceRange = document.getElementById('price_range').value;
+    
+    let minPrice = '', maxPrice = '';
+    if (priceRange) {
+        const parts = priceRange.split('-');
+        minPrice = parts[0];
+        maxPrice = parts[1];
+    }
+    
+    // 更新 URL (但不刷新页面，便于分享)
+    const urlParams = new URLSearchParams();
+    if(district) urlParams.set('district', district);
+    if(houseType) urlParams.set('house_type', houseType);
+    if(minPrice) urlParams.set('min_price', minPrice);
+    if(maxPrice) urlParams.set('max_price', maxPrice);
+    
+    const newUrl = window.location.pathname + (urlParams.toString() ? '?' + urlParams.toString() : '');
+    window.history.replaceState({}, '', newUrl);
+
+    fetchListings({
+        district: district,
+        house_type: houseType,
+        min_price: minPrice,
+        max_price: maxPrice
+    });
+}
+
+function fetchListings(params = {}) {
+    document.getElementById('listings-container').innerHTML = `
+        <div class="col-12 text-center my-5">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">加载中...</span>
+            </div>
+        </div>`;
+
+    const queryParams = new URLSearchParams();
+    for (let key in params) {
+        if (params[key]) queryParams.append(key, params[key]);
+    }
+    
+    let url = '/api/listings' + (queryParams.toString() ? '?' + queryParams.toString() : '');
+    
+    fetch(url)
+        .then(response => response.json())
+        .then(data => {
+            document.getElementById('totalCount').innerText = data.total || 0;
+            displayListings(data.listings);
+        })
+        .catch(error => {
+            console.error('获取房源失败:', error);
+            document.getElementById('listings-container').innerHTML = '<div class="col-12"><p class="text-center text-danger my-5">加载失败，请刷新重试</p></div>';
+        });
+}
+
+function displayListings(listings) {
+    const container = document.getElementById('listings-container');
+    
+    if (!listings || listings.length === 0) {
+        container.innerHTML = '<div class="col-12"><p class="text-center text-muted my-5">暂无符合条件的房源，请调整搜索条件</p></div>';
+        return;
+    }
+    
+    container.innerHTML = listings.map(item => `
+        <div class="col-12 col-md-6 col-lg-4">
+            <div class="card property-card h-100" style="cursor: pointer;" onclick="viewDetail(${item.id})">
+                <div style="position: relative; overflow: hidden;">
+                    ${item.images && item.images.length > 0 
+                        ? `<img src="/uploads/${item.images[0]}" class="card-img-top" alt="${item.title}">`
+                        : `<div class="card-img-top" style="height: 220px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); display: flex; align-items: center; justify-content: center; color: white; font-size: 48px;">🏠</div>`
+                    }
+                    <span class="badge bg-danger position-absolute top-0 end-0 m-3">热门</span>
+                </div>
+                <div class="card-body">
+                    <h5 class="card-title fw-bold text-truncate" title="${item.title}">${item.title}</h5>
+                    <p class="text-muted small mb-1">房源ID：${item.public_id || item.id}</p>
+                    <p class="text-muted small mb-3 text-truncate">
+                        📍 ${item.district} | ${item.address}
+                    </p>
+                    
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <div class="badge bg-light text-dark border w-100">${item.house_type}</div>
+                        </div>
+                        <div class="col-6">
+                            <div class="badge bg-light text-dark border w-100">${item.status === 'available' ? '可租' : '已下架'}</div>
+                        </div>
+                    </div>
+                    
+                    <div class="border-top pt-3 d-flex justify-content-between align-items-center">
+                        <span class="price-text">¥${item.price}<span class="fw-normal text-muted" style="font-size: 14px;">/月</span></span>
+                        <span class="text-primary small fw-bold">查看详情 <i class="bi bi-chevron-right"></i></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `).join('');
+}
+
+function viewDetail(id) {
+    window.location.href = `/api/listings/${id}/detail`;
+}
+</script>
+{% endblock %}

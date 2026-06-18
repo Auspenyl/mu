@@ -1,0 +1,802 @@
+{% extends "base.html" %}
+
+{% block title %}{{ listing.title }} - 房源详情{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <h1 class="fw-bold">{{ listing.title }}</h1>
+            <p class="text-muted">📍 {{ listing.district }} · {{ listing.address }}</p>
+        </div>
+        <div class="col-md-4 text-md-end">
+            <h2 class="text-danger fw-bold">¥{{ listing.price }}<span class="fs-5 text-muted">/月</span></h2>
+            <span class="badge bg-success fs-6">{{ '可租' if listing.status == 'available' else '已下架' }}</span>
+        </div>
+    </div>
+
+    <div class="row mb-4">
+        <div class="col-12">
+            {% if listing.images %}
+                <!-- 主轮播 -->
+                <div id="imageCarousel" class="carousel slide position-relative bg-dark rounded-4 overflow-hidden" data-bs-ride="carousel" style="max-height: 500px;">
+                    <!-- 计数器 -->
+                    <div class="position-absolute top-0 end-0 m-3 z-3">
+                        <span class="badge bg-dark bg-opacity-75 fs-6" id="imageCounter">1 / {{ listing.images|length }}</span>
+                    </div>
+                    
+                    <div class="carousel-inner" style="height: 500px;">
+                        {% for img in listing.images %}
+                        <div class="carousel-item {{ 'active' if loop.first }}" data-img-index="{{ loop.index0 }}">
+                            <img src="/uploads/thumb_{{ img }}" 
+                                 data-src="/uploads/{{ img }}" 
+                                 class="d-block w-100 carousel-image" 
+                                 alt="房源图片 {{ loop.index }}" 
+                                 style="object-fit: cover; height: 500px; cursor: pointer;"
+                                 onclick="openImageViewer({{ loop.index0 }})">
+                            <div class="position-absolute bottom-0 start-0 w-100 p-3 bg-gradient" style="background: linear-gradient(to top, rgba(0,0,0,0.7), transparent);">
+                                <small class="text-white">点击图片放大查看</small>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    
+                    {% if listing.images|length > 1 %}
+                    <button class="carousel-control-prev" type="button" data-bs-target="#imageCarousel" data-bs-slide="prev">
+                        <span class="carousel-control-prev-icon"></span>
+                    </button>
+                    <button class="carousel-control-next" type="button" data-bs-target="#imageCarousel" data-bs-slide="next">
+                        <span class="carousel-control-next-icon"></span>
+                    </button>
+                    {% endif %}
+                </div>
+                
+                <!-- 缩略图导航条 -->
+                {% if listing.images|length > 1 %}
+                <div class="mt-3 d-flex gap-2 overflow-auto pb-2" style="scroll-behavior: smooth;">
+                    {% for img in listing.images %}
+                    <img src="/uploads/thumb_{{ img }}" 
+                         class="listing-thumbnail rounded-2 flex-shrink-0 border-2 cursor-pointer" 
+                         alt="缩略图 {{ loop.index }}"
+                         data-index="{{ loop.index0 }}"
+                         onclick="goToSlide({{ loop.index0 }})"
+                         style="width: 100px; height: 80px; object-fit: cover; cursor: pointer; border-color: transparent; transition: all 0.3s;">
+                    {% endfor %}
+                </div>
+                {% endif %}
+            {% else %}
+                <div class="bg-light rounded-4 d-flex align-items-center justify-content-center" style="height: 400px;">
+                    <p class="text-muted">暂无图片</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card border-0 shadow-sm rounded-4 mb-4">
+                <div class="card-body">
+                    <h4 class="fw-bold mb-3">房源信息</h4>
+                    <div class="row">
+                        <div class="col-6 mb-3">
+                            <span class="text-muted">户型：</span>
+                            <span class="fw-bold">{{ listing.house_type }}</span>
+                        </div>
+                        <div class="col-6 mb-3">
+                            <span class="text-muted">状态：</span>
+                            <span class="fw-bold">{{ '可租' if listing.status == 'available' else '已下架' }}</span>
+                        </div>
+                        <div class="col-6 mb-3">
+                            <span class="text-muted">发布时间：</span>
+                            <span class="fw-bold">{{ listing.created_at }}</span>
+                        </div>
+                    </div>
+                    <hr>
+                    <h5 class="fw-bold">房源描述</h5>
+                    <p>{{ listing.description }}</p>
+                </div>
+            </div>
+
+            <div class="card border-0 shadow-sm rounded-4 mb-4">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h4 class="fw-bold mb-0">房源评论区</h4>
+                        <span class="text-muted">{{ listing.reviews|length }} 条</span>
+                    </div>
+
+                    {% if listing.reviews %}
+                        <ul class="list-group list-group-flush mb-3">
+                        {% for review in listing.reviews %}
+                            <li class="list-group-item px-0 py-3" id="review-{{ review.id }}">
+                                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                                    <div>
+                                        <strong>{{ review.tenant_name }}</strong>
+                                        {% if review.reply_target_name %}
+                                            <span class="badge bg-warning text-dark ms-2">回复 {{ review.reply_target_name }}</span>
+                                        {% endif %}
+                                    </div>
+                                    <div>
+                                        {% if review.rating and review.rating > 0 %}
+                                        <span class="text-warning">
+                                            {% for i in range(review.rating) %}★{% endfor %}
+                                            {% for i in range(5 - review.rating) %}☆{% endfor %}
+                                        </span>
+                                        {% else %}
+                                        <span class="badge bg-light text-dark">回复</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                <p class="mb-1 mt-2" style="white-space: pre-wrap;">“{{ review.comment }}”</p>
+                                <small class="text-muted">{{ review.created_at }}</small>
+
+                                <div class="mt-2 d-flex gap-2">
+                                    {% if current_user.is_authenticated %}
+                                    <button class="btn btn-sm btn-outline-primary" onclick='setReviewReplyTarget({{ review.id }}, {{ review.tenant_name|tojson }})'>回复</button>
+                                    {% endif %}
+                                    {% if current_user.is_authenticated and (current_user.id == review.author_id or current_user.role == 'admin') %}
+                                    <button class="btn btn-sm btn-outline-danger" onclick="deleteReview({{ review.id }})">删除</button>
+                                    {% endif %}
+                                </div>
+                            </li>
+                        {% endfor %}
+                        </ul>
+                    {% else %}
+                        <p class="text-muted mb-3">暂无评论</p>
+                    {% endif %}
+
+                    {% if current_user.is_authenticated %}
+                    <form id="reviewForm" class="border rounded-3 p-3 bg-light">
+                        <input type="hidden" id="reviewReplyToId">
+
+                        <div id="reviewReplyTargetBox" class="alert alert-warning py-2 px-3 d-none">
+                            正在回复：<strong id="reviewReplyTargetName"></strong>
+                            <button type="button" class="btn btn-sm btn-link text-decoration-none p-0 ms-2" onclick="clearReviewReplyTarget()">取消回复</button>
+                        </div>
+
+                        <div class="mb-3" id="ratingWrapper">
+                            <label class="form-label text-muted mb-1">评分（仅发布新评论时需要）</label>
+                            <select class="form-select" id="reviewRating">
+                                <option value="">请选择评分</option>
+                                <option value="5">5 星 - 非常满意</option>
+                                <option value="4">4 星 - 满意</option>
+                                <option value="3">3 星 - 一般</option>
+                                <option value="2">2 星 - 不满意</option>
+                                <option value="1">1 星 - 非常差</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label text-muted mb-1">评论内容</label>
+                            <textarea class="form-control" id="reviewComment" rows="3" required placeholder="写下你的评论或回复..."></textarea>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary">提交</button>
+                    </form>
+                    {% else %}
+                    <p class="text-muted mb-0">请先登录后参与评论。</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm rounded-4 mb-4">
+                <div class="card-body text-center">
+                    <h5 class="fw-bold">联系房东</h5>
+                    {% if current_user.is_authenticated and current_user.id == listing.landlord_id %}
+                        <p class="text-muted mb-1">这是您发布的房源</p>
+                        <p class="mb-1"><strong>{{ current_user.real_name or current_user.username }}</strong></p>
+                        {% if current_user.phone %}<p class="mb-1">电话：{{ current_user.phone }}</p>{% endif %}
+                        {% if current_user.email %}<p class="mb-1">邮箱：{{ current_user.email }}</p>{% endif %}
+                    {% else %}
+                        <p class="text-muted">房东ID：{{ listing.landlord_public_id or listing.landlord_id }}</p>
+                        <p class="text-muted">房源ID：{{ listing.public_id }}</p>
+                        {% if current_user.is_authenticated and current_user.role == 'tenant' %}
+                            <button class="btn btn-success w-100 rounded-pill mb-2" onclick="makeAppointment()">预约看房</button>
+                        {% endif %}
+                        <button class="btn btn-outline-primary w-100 rounded-pill mb-2" onclick="openChat()">在线咨询 <span id="chatBadge" class="badge bg-danger ms-2 d-none">0</span></button>
+                        {% if current_user.is_authenticated and current_user.role == 'tenant' %}
+                            <button id="favoriteBtn" class="btn {{ 'btn-danger' if listing.is_favorited else 'btn-outline-danger' }} w-100 rounded-pill" onclick="toggleFavorite({{ listing.id }})">
+                                {{ '取消收藏' if listing.is_favorited else '收藏房源' }}
+                            </button>
+                        {% endif %}
+                    {% endif %}
+                </div>
+            </div>
+
+            {% if current_user.is_authenticated and (current_user.id == listing.landlord_id or current_user.role == 'admin') %}
+            <div class="card border-0 shadow-sm rounded-4">
+                <div class="card-body">
+                    <h5 class="fw-bold">房东管理</h5>
+                    <button type="button" class="btn btn-info w-100 rounded-pill mb-2" onclick="openChat()">查看租客咨询</button>
+                    <form action="{{ url_for('listings.update_listing_status', id=listing.id) }}" method="POST" class="mb-2">
+                        <input type="hidden" name="status" value="{{ 'unavailable' if listing.status == 'available' else 'available' }}">
+                        <button type="submit" class="btn btn-warning w-100 rounded-pill">
+                            {{ '下架房源' if listing.status == 'available' else '上架房源' }}
+                        </button>
+                    </form>
+                    <form action="{{ url_for('listings.delete_listing', id=listing.id) }}" method="POST" onsubmit="return confirm('确定删除吗？');">
+                        <button type="submit" class="btn btn-danger w-100 rounded-pill">删除房源</button>
+                    </form>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="appointmentModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content rounded-4">
+      <div class="modal-header border-0 pb-0">
+        <h5 class="modal-title fw-bold">预约看房</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <form id="appointmentForm">
+          <div class="mb-3">
+            <label class="form-label text-muted">预约时间</label>
+            <input type="datetime-local" class="form-control" id="appointmentTime" required>
+          </div>
+          <button type="submit" class="btn btn-primary w-100 rounded-pill">提交预约</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+    <!-- 在线聊天弹窗 -->
+    <div class="modal fade" id="chatModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content rounded-4 shadow" style="height: 85vh;">
+                <div class="modal-header bg-primary text-white border-0 rounded-top-4 p-3">
+                    <h5 class="modal-title fw-bold">在线咨询</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-0 d-flex flex-column" style="height: calc(100% - 60px);">
+                    <div class="bg-light p-2 border-bottom text-muted small text-center">
+                        房源: <span class="fw-bold">{{ listing.public_id }}</span> |
+                        房东: <span class="fw-bold">{{ listing.landlord_public_id or listing.landlord_id }}</span> |
+                        您: <span class="fw-bold">{{ current_user.public_id if current_user.is_authenticated else '未登录' }}</span>
+                    </div>
+                    <div id="chatHistory" class="p-3 flex-grow-1" style="overflow:auto; background:#f8f9fa;"></div>
+                    <div class="p-3 border-top bg-white">
+                        <div class="d-flex align-items-center gap-2">
+                            <textarea id="chatInput" class="form-control rounded-pill px-3" rows="1" style="resize:none;" placeholder="请输入您要发送的内容..."></textarea>
+                            <button id="chatSendBtn" class="btn btn-primary rounded-pill px-4">发送</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+<script src="https://cdn.socket.io/4.5.0/socket.io.min.js"></script>
+<script>
+let _socket = null;
+let _currentConversationId = null;
+let _chatModalOpen = false;
+const IS_LISTING_LANDLORD = {{ 'true' if current_user.is_authenticated and current_user.id == listing.landlord_id else 'false' }};
+
+function formatDateTime(dateStr) {
+    if (!dateStr) return '';
+    let d;
+    if (typeof dateStr === 'string') {
+        if (dateStr.includes('T')) {
+            d = new Date(dateStr);
+        } else {
+            // 兼容 'YYYY-MM-DD HH:MM:SS' 格式，作为本地时间处理
+            const parts = dateStr.split(' ');
+            const dateParts = parts[0].split('-');
+            const timeParts = parts[1] ? parts[1].split(':') : [0, 0, 0];
+            d = new Date(
+                parseInt(dateParts[0]), parseInt(dateParts[1]) - 1, parseInt(dateParts[2]),
+                parseInt(timeParts[0]), parseInt(timeParts[1]), parseInt(timeParts[2])
+            );
+        }
+    } else {
+        d = new Date(dateStr);
+    }
+    
+    // 确保返回本地时区的正确时间（针对中国用户自动显示北京时间）
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    const hours = String(d.getHours()).padStart(2, '0');
+    const minutes = String(d.getMinutes()).padStart(2, '0');
+    
+    return `${year}-${month}-${day} ${hours}:${minutes}`;
+}
+
+function appendMessageToHistory(msg, me=false) {
+    const box = document.getElementById('chatHistory');
+    if (!box) return;
+    const el = document.createElement('div');
+    el.className = me ? 'text-end mb-2' : 'text-start mb-2';
+    el.innerHTML = `<div class="d-inline-block p-2 rounded-3 ${me ? 'bg-primary text-white' : 'bg-light text-dark'}" style="max-width:80%; text-align:left;">${escapeHtml(msg.content)}<div class="text-muted small mt-1 ${me ? 'text-white-50' : ''}">${formatDateTime(msg.created_at)}</div></div>`;
+    box.appendChild(el);
+    box.scrollTop = box.scrollHeight;
+}
+
+function escapeHtml(unsafe) {
+    if (!unsafe) return '';
+    return unsafe
+         .toString()
+         .replaceAll('&', '&amp;')
+         .replaceAll('<', '&lt;')
+         .replaceAll('>', '&gt;')
+         .replaceAll('"', '&quot;')
+         .replaceAll("'", '&#039;');
+}
+
+async function ensureConversationAndSocket() {
+    const resp = await fetch(`/api/services/conversations/listing/{{ listing.id }}`);
+    if (!resp.ok) return null;
+    const data = await resp.json();
+    if (!data.conversation || !data.conversation.id) {
+        _currentConversationId = null;
+        return null;
+    }
+    const convId = data.conversation.id;
+    _currentConversationId = convId;
+
+    // 房东打开时，接口已返回最近消息，先渲染
+    if (Array.isArray(data.messages) && data.messages.length) {
+        const box = document.getElementById('chatHistory');
+        if (box) {
+            box.innerHTML = '';
+            data.messages.forEach(m => appendMessageToHistory(m, m.sender_id == {{ current_user.id if current_user.is_authenticated else 'null' }}));
+        }
+    }
+
+    if (!_socket && typeof io !== 'undefined') {
+        _socket = io();
+        _socket.on('new_message', function(payload) {
+            try {
+                if (payload.conversation_id && payload.conversation_id == _currentConversationId) {
+                    // 当前会话：追加并标记已读视图内
+                    appendMessageToHistory(payload, payload.sender_id == {{ current_user.id if current_user.is_authenticated else 'null' }});
+                } else {
+                    // 其他会话：增加徽章提示
+                    const badge = document.getElementById('chatBadge');
+                    if (badge) {
+                        badge.classList.remove('d-none');
+                        const v = Number(badge.textContent || '0') + 1;
+                        badge.textContent = String(v);
+                    }
+                }
+            } catch(e) { console.error(e); }
+        });
+        _socket.on('notification', function(payload) { console.log('notification', payload); });
+    }
+
+    if (_socket && convId) {
+        _socket.emit('join', { room: `conversation_${convId}` });
+    }
+    return convId;
+}
+
+async function loadConversationHistory() {
+    if (!_currentConversationId) return;
+    const resp = await fetch(`/api/services/conversations/${_currentConversationId}/messages?per_page=100`);
+    if (!resp.ok) return;
+    const data = await resp.json();
+    const msgs = data.messages || [];
+    const box = document.getElementById('chatHistory');
+    if (!box) return;
+    box.innerHTML = '';
+    msgs.forEach(m => appendMessageToHistory(m, m.sender_id == {{ current_user.id if current_user.is_authenticated else 'null' }}));
+}
+
+async function openChat() {
+    {% if not current_user.is_authenticated %}
+    window.location.href = "{{ url_for('auth.login') }}";
+    return;
+    {% endif %}
+    
+    const convId = await ensureConversationAndSocket();
+    if (!convId) {
+        if (IS_LISTING_LANDLORD) {
+            alert('暂无租客咨询消息');
+            return;
+        }
+    } else {
+        await loadConversationHistory();
+    }
+        // 标记会话消息为已读并清空徽章
+        try {
+            if (_currentConversationId) {
+                await fetch(`/api/services/conversations/${_currentConversationId}/read`, { method: 'POST' });
+            }
+        } catch(e) { console.error('mark read failed', e); }
+        const badge = document.getElementById('chatBadge');
+        if (badge) { badge.classList.add('d-none'); badge.textContent = '0'; }
+            if (_socket) {
+                _socket.on('messages_read', function(payload) {
+                    try {
+                        if (payload && payload.conversation_id === _currentConversationId) {
+                            // 若当前会话被对方标记已读，清除当前徽章
+                            const badge = document.getElementById('chatBadge');
+                            if (badge) { badge.classList.add('d-none'); badge.textContent = '0'; }
+                        }
+                    } catch(e) { console.error(e); }
+                });
+            }
+    const modalEl = document.getElementById('chatModal');
+    const modal = new bootstrap.Modal(modalEl);
+    modal.show();
+    _chatModalOpen = true;
+    modalEl.addEventListener('hidden.bs.modal', () => { _chatModalOpen = false; });
+    
+    // 聚焦输入框并绑定回车发送
+    setTimeout(() => {
+        const input = document.getElementById('chatInput');
+        if(input) {
+            input.focus();
+            input.onkeydown = function(e) {
+                if(e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    document.getElementById('chatSendBtn').click();
+                }
+            };
+        }
+    }, 500);
+}
+
+document.getElementById('chatSendBtn')?.addEventListener('click', async function() {
+    const input = document.getElementById('chatInput');
+    const msg = input.value.trim();
+    if (!msg) { alert('请输入消息内容'); return; }
+    if (!_currentConversationId) {
+        await ensureConversationAndSocket();
+    }
+    const convId = _currentConversationId;
+    if (!convId) {
+        alert('暂时无法发送，请稍后重试');
+        return;
+    }
+    const resp = await fetch(`/api/services/conversations/${convId}/messages`, {
+        method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({content: msg})
+    });
+    const data = await resp.json();
+    if (resp.ok) {
+        const payload = data.data || {};
+        appendMessageToHistory(payload, true);
+        input.value = '';
+    } else {
+        alert(data.error || '发送失败');
+    }
+});
+
+let isFavorited = {{ listing.is_favorited|tojson }};
+
+function toggleFavorite(listingId) {
+    const method = isFavorited ? 'DELETE' : 'POST';
+    fetch(`/api/listings/${listingId}/favorite`, {
+        method: method,
+        headers: { 'Content-Type': 'application/json' }
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.message) {
+            isFavorited = !isFavorited;
+            const btn = document.getElementById('favoriteBtn');
+            if (isFavorited) {
+                btn.classList.remove('btn-outline-danger');
+                btn.classList.add('btn-danger');
+                btn.textContent = '取消收藏';
+            } else {
+                btn.classList.remove('btn-danger');
+                btn.classList.add('btn-outline-danger');
+                btn.textContent = '收藏房源';
+            }
+        } else {
+            alert(data.error || '操作失败');
+        }
+    });
+}
+
+function makeAppointment() {
+    new bootstrap.Modal(document.getElementById('appointmentModal')).show();
+}
+
+document.getElementById('appointmentForm')?.addEventListener('submit', function(e) {
+    e.preventDefault();
+    const aptTime = document.getElementById('appointmentTime').value;
+    const isoTime = new Date(aptTime).toISOString();
+
+    fetch('/api/appointments', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            listing_id: {{ listing.id }},
+            appointment_time: isoTime
+        })
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.message) {
+            alert(data.message);
+            bootstrap.Modal.getInstance(document.getElementById('appointmentModal')).hide();
+        } else {
+            alert(data.error);
+        }
+    });
+});
+
+function setReviewReplyTarget(reviewId, username) {
+    document.getElementById('reviewReplyToId').value = reviewId;
+    document.getElementById('reviewReplyTargetName').textContent = username;
+    document.getElementById('reviewReplyTargetBox').classList.remove('d-none');
+    document.getElementById('reviewRating').value = '';
+    document.getElementById('ratingWrapper').classList.add('opacity-50');
+    const textarea = document.getElementById('reviewComment');
+    if (!textarea.value.trim()) {
+        textarea.value = `回复${username}：`;
+    }
+    textarea.focus();
+    textarea.setSelectionRange(textarea.value.length, textarea.value.length);
+}
+
+function clearReviewReplyTarget() {
+    document.getElementById('reviewReplyToId').value = '';
+    document.getElementById('reviewReplyTargetName').textContent = '';
+    document.getElementById('reviewReplyTargetBox').classList.add('d-none');
+    document.getElementById('ratingWrapper').classList.remove('opacity-50');
+}
+
+document.getElementById('reviewForm')?.addEventListener('submit', function(e) {
+    e.preventDefault();
+
+    const replyToId = document.getElementById('reviewReplyToId').value;
+    const ratingValue = document.getElementById('reviewRating').value;
+    const comment = document.getElementById('reviewComment').value.trim();
+
+    if (!comment) {
+        alert('内容不能为空');
+        return;
+    }
+
+    const payload = { comment: comment };
+    if (replyToId) {
+        payload.reply_to_id = Number(replyToId);
+    } else {
+        if (!ratingValue) {
+            alert('发布新评论时请选择评分');
+            return;
+        }
+        payload.rating = Number(ratingValue);
+    }
+
+    fetch(`/api/listings/{{ listing.id }}/reviews`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.message) {
+            location.reload();
+        } else {
+            alert(data.error || '提交失败');
+        }
+    });
+});
+
+function deleteReview(reviewId) {
+    if (!confirm('确定要删除吗？')) {
+        return;
+    }
+
+    fetch(`/api/reviews/${reviewId}`, {
+        method: 'DELETE'
+    })
+    .then(response => {
+        if (response.ok) {
+            location.reload();
+        } else {
+            return response.json().then(data => {
+                alert(data.error || '删除失败，可能没有权限');
+            });
+        }
+    })
+    .catch(() => {
+        alert('删除失败，请重试');
+    });
+}
+
+// ================ 图片轮播增强功能 ================
+
+// 初始化轮播事件监听
+document.addEventListener('DOMContentLoaded', function() {
+    const carousel = document.getElementById('imageCarousel');
+    if (carousel) {
+        const carouselInstance = new bootstrap.Carousel(carousel);
+        
+        // 监听轮播变化事件
+        carousel.addEventListener('slide.bs.carousel', function(event) {
+            updateImageCounter(event.to);
+            updateThumbnailHighlight(event.to);
+            lazyLoadImage(event.to);
+        });
+        
+        // 初始化：加载第一张图片和高亮缩略图
+        updateImageCounter(0);
+        updateThumbnailHighlight(0);
+    }
+});
+
+// 更新图片计数器 ("1 / 5")
+function updateImageCounter(index) {
+    const counter = document.getElementById('imageCounter');
+    if (counter) {
+        const total = document.querySelectorAll('.carousel-item').length;
+        counter.textContent = (index + 1) + ' / ' + total;
+    }
+}
+
+// 高亮当前缩略图
+function updateThumbnailHighlight(index) {
+    document.querySelectorAll('.listing-thumbnail').forEach((thumb, i) => {
+        if (i === index) {
+            thumb.style.borderColor = '#0d6efd';
+            thumb.style.borderWidth = '3px';
+            thumb.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
+        } else {
+            thumb.style.borderColor = 'transparent';
+            thumb.style.borderWidth = '2px';
+        }
+    });
+}
+
+// 点击缩略图导航到对应幻灯片
+function goToSlide(index) {
+    const carousel = document.getElementById('imageCarousel');
+    if (carousel) {
+        const carouselInstance = bootstrap.Carousel.getInstance(carousel) || new bootstrap.Carousel(carousel);
+        carouselInstance.to(index);
+    }
+}
+
+// 懒加载高清图片
+function lazyLoadImage(index) {
+    const items = document.querySelectorAll('.carousel-item');
+    if (items[index]) {
+        const img = items[index].querySelector('img.carousel-image');
+        if (img && img.dataset.src && img.src.includes('thumb_')) {
+            img.src = img.dataset.src;
+        }
+    }
+}
+
+// 打开图片放大预览（Lightbox）
+function openImageViewer(index) {
+    const imgs = document.querySelectorAll('.carousel-image');
+    if (!imgs[index]) return;
+    
+    const fullSrc = imgs[index].dataset.src;
+    
+    const viewer = document.createElement('div');
+    viewer.id = 'imageViewer';
+    viewer.style.cssText = `
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0,0,0,0.95);
+        z-index: 9999;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+    `;
+    
+    const img = document.createElement('img');
+    img.src = fullSrc;
+    img.style.cssText = `
+        max-width: 90vw;
+        max-height: 85vh;
+        object-fit: contain;
+        border-radius: 8px;
+    `;
+    
+    const info = document.createElement('div');
+    info.style.cssText = `
+        color: #fff;
+        margin-top: 20px;
+        text-align: center;
+        font-size: 14px;
+    `;
+    info.textContent = (index + 1) + ' / ' + imgs.length;
+    
+    const closeBtn = document.createElement('button');
+    closeBtn.innerHTML = '✕';
+    closeBtn.style.cssText = `
+        position: absolute;
+        top: 20px;
+        right: 30px;
+        background: none;
+        border: none;
+        color: #fff;
+        font-size: 40px;
+        cursor: pointer;
+        padding: 0;
+        line-height: 1;
+    `;
+    closeBtn.onclick = () => document.getElementById('imageViewer').remove();
+    
+    const prevBtn = document.createElement('button');
+    prevBtn.innerHTML = '❮';
+    prevBtn.style.cssText = `
+        position: absolute;
+        left: 20px;
+        top: 50%;
+        transform: translateY(-50%);
+        background: rgba(255,255,255,0.3);
+        border: none;
+        color: #fff;
+        font-size: 30px;
+        cursor: pointer;
+        padding: 10px 15px;
+        border-radius: 4px;
+    `;
+    prevBtn.onclick = () => navigateViewer(-1, imgs.length);
+    
+    const nextBtn = document.createElement('button');
+    nextBtn.innerHTML = '❯';
+    nextBtn.style.cssText = `
+        position: absolute;
+        right: 20px;
+        top: 50%;
+        transform: translateY(-50%);
+        background: rgba(255,255,255,0.3);
+        border: none;
+        color: #fff;
+        font-size: 30px;
+        cursor: pointer;
+        padding: 10px 15px;
+        border-radius: 4px;
+    `;
+    nextBtn.onclick = () => navigateViewer(1, imgs.length);
+    
+    viewer.appendChild(img);
+    viewer.appendChild(info);
+    viewer.appendChild(closeBtn);
+    viewer.appendChild(prevBtn);
+    viewer.appendChild(nextBtn);
+    viewer.onclick = (e) => {
+        if (e.target === viewer) viewer.remove();
+    };
+    
+    // 存储当前索引用于导航
+    viewer.currentIndex = index;
+    viewer.allImages = imgs;
+    
+    document.body.appendChild(viewer);
+    
+    // 键盘控制
+    const handleKeydown = (e) => {
+        if (document.getElementById('imageViewer')) {
+            if (e.key === 'Escape') viewer.remove();
+            if (e.key === 'ArrowLeft') navigateViewer(-1, imgs.length);
+            if (e.key === 'ArrowRight') navigateViewer(1, imgs.length);
+        }
+    };
+    document.addEventListener('keydown', handleKeydown, { once: true });
+}
+
+function navigateViewer(direction, totalImages) {
+    const viewer = document.getElementById('imageViewer');
+    if (!viewer) return;
+    viewer.currentIndex += direction;
+    if (viewer.currentIndex < 0) viewer.currentIndex = totalImages - 1;
+    if (viewer.currentIndex >= totalImages) viewer.currentIndex = 0;
+    
+    const newSrc = viewer.allImages[viewer.currentIndex].dataset.src;
+    const img = viewer.querySelector('img');
+    img.src = newSrc;
+    viewer.querySelector('div').textContent = (viewer.currentIndex + 1) + ' / ' + totalImages;
+}
+</script>
+{% endblock %}
